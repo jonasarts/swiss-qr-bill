@@ -11,8 +11,9 @@ use jonasarts\SwissQrBill\Violation;
  * A QR-bill the strict mode rejects, with every rule it breaks (E-QB4: a list of
  * violations, no change to the data).
  *
- * Thrown by {@see \jonasarts\SwissQrBill\QrBill::create()} in strict mode. It extends the
- * SPL {@see \InvalidArgumentException}, like the library's other rejections of input.
+ * Thrown by {@see \jonasarts\SwissQrBill\QrBill::create()} in strict mode. Like the
+ * library's other rejections of input it extends the SPL {@see InvalidArgumentException}
+ * (the global class imported above, not the final sibling of the same name).
  */
 final class InvalidQrBill extends InvalidArgumentException implements SwissQrBillException
 {
