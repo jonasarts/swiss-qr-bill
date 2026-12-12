@@ -10,19 +10,23 @@ All in the namespace `jonasarts\SwissQrBill\`. Amounts are integers in centimes.
 
 | Class | Purpose |
 |---|---|
-| `QrBill` | `QrBill::create()` normalises one bill: account selected by reference type, IBAN and reference grouped, amount printed, message cut to 140 characters; `qrPayload()` returns the SPC payload. |
-| `Payload` | `Payload::build()` writes the 34-line SPC payload. |
-| `Party` | Creditor or debtor. `Party::structured()` / `Party::combined()` (deprecated address type K) check the country code; `Party::truncated()` cuts over-long fields with "..." (lenient mode). |
+| `QrBill` | `QrBill::create()` builds one bill: account selected by reference type, IBAN and reference grouped, amount printed. `Mode::STRICT` checks everything and throws `Exception\InvalidQrBill` with every `Violation`; `Mode::LENIENT` (deprecated, still the default) cuts the message to 140 characters. `qrPayload()` returns the SPC payload. |
+| `Payload` | `Payload::build()` writes the 34-line SPC payload as `tcpdf2-bundle` did (no checks beyond amount and currency). |
+| `Party` | Creditor or debtor. `Party::structured()` / `Party::combined()` (deprecated address type K) check the country code; `Party::truncated()` (deprecated, lenient mode) cuts over-long fields with "..."; `isEmpty()` - no name and no address. |
 | `AddressType` | `STRUCTURED` (`S`) or `COMBINED` (`K`, deprecated). |
 | `ReferenceType` | `QRR`, `SCOR` or `NON`, detected from the reference; `requiresQrIban()` is true for QRR only. |
 | `QrReference` | QR reference (QRR, 27 digits): `generate($payload, $prefix = '')` pads prefix and payload with zeros to 26 digits and appends the Modulo 10 recursive check digit; `isValid()` checks length, check digit and "not zeros only"; `normalize()` removes whitespace. |
 | `CreditorReference` | Creditor Reference (SCOR, ISO 11649): `generate($payload)` for 1-21 characters A-Z/0-9 (upper-cased) adds "RF" and the MOD 97-10 check digits; `isValid()` ignores whitespace and case; `normalize()`; `format()` prints groups of four. |
 | `Iban` | The account, a CH or LI IBAN: `Iban::fromString()` removes whitespace, upper-cases and checks country, length 21, structure and the ISO 13616 check digits; `isValid()` for forms; `toString()`, `format()` (groups of four); `isQrIban()` for an IID of 30000-31999. |
 | `AccountRule` | `AccountRule::check($iban, $referenceType)` returns a `Violation` (field and code `account`) unless QRR goes with a QR-IBAN and SCOR/NON with a plain IBAN; null if they fit. |
-| `Violation` | One breach of a rule: `field`, stable `code`, English `detail`. |
+| `Validator` | The strict checks, side-effect free: `bill()`, `party()`, `field()` return a list of `Violation`s. |
+| `Field` | The checked text fields: `NAME`, `STREET`, `BUILDING_NUMBER`, `POSTAL_CODE`, `CITY`, `COUNTRY`, `MESSAGE`, with `maxLength()` and `isRequired()`. |
+| `Charset` | The character set of IG 2.3, 4.1.1: `isAllowed($codePoint)`, `isValid($string)`. |
+| `Text` | `Text::normalize()`: CR/LF/TAB to blank, blanks collapsed and trimmed - for data entry. |
+| `Violation` | One breach of a rule: `field`, stable `code` (the class constants), English `detail`, `position` (1-based character, or null). |
 | `Format` | `Format::blocks()` groups a value for print. |
-| `CountryCode` | Two letters, upper-cased. |
-| `Mode` | `LENIENT` - the behaviour of `tcpdf2-bundle` 8.5.1; `STRICT` follows. |
+| `CountryCode` | Two letters, upper-cased (form only; the strict mode checks against the ISO 3166-1 list). |
+| `Mode` | `STRICT` - the IG, no less; `LENIENT` (deprecated) - the behaviour of `tcpdf2-bundle` 8.5.1. |
 
 Every exception implements `Exception\SwissQrBillException`.
 
@@ -92,8 +96,83 @@ AccountRule::check($qrIban, ReferenceType::SCOR);
 The account number of a CH or LI IBAN may contain letters (ISO 13616); there the
 modulo 97 cannot detect every replacement of a digit by a letter or the other way round
 (a letter counts as two digits), e.g. `CH93 0076 2011 6T38 5295 7` is valid.
-`QrBill::create()` does not check the accounts; it picks one by reference type, as
-`tcpdf2-bundle` did. Strict mode will.
+In lenient mode `QrBill::create()` does not check the accounts; it picks one by
+reference type, as `tcpdf2-bundle` did. Strict mode does.
+
+Strict mode
+-----------
+
+`QrBill::create(..., Mode::STRICT)` never changes data: it either returns a bill whose
+payload is valid by the IG, or throws `Exception\InvalidQrBill`, whose `violations` hold
+every breach (no early exit). `Validator::bill()` takes the same arguments and returns
+the same list without throwing.
+
+```php
+use jonasarts\SwissQrBill\Exception\InvalidQrBill;
+use jonasarts\SwissQrBill\Mode;
+
+try {
+    $bill = QrBill::create(AddressType::STRUCTURED, $creditor, $debtor, $qrIban, $iban,
+        199700, '210000000003139471430009017', 'Order 42', Mode::STRICT);
+} catch (InvalidQrBill $e) {
+    foreach ($e->violations as $violation) {
+        // e.g. "debtor.city", "required", "The city must be filled in."
+        echo $violation->field, ' ', $violation->code, ' ', $violation->detail, "\n";
+    }
+}
+```
+
+| Code | Rule | Norm |
+|---|---|---|
+| `charset` | a character outside the set, or invalid UTF-8; `position` of the first | IG 2.3, 4.1.1 |
+| `line_break` | CR, LF or TAB in a field; `position` of the first | IG 2.3, 4.1.4, 4.1.1 |
+| `too_long` | name 70, street 70, building number 16, postal code 16, city 35, message 140 - in characters | IG 2.3, 4.2.2 |
+| `required` | creditor name, postal code, city, country; the same for a debtor that is not empty; blanks only count as empty | IG 2.3, 4.2.2, 4.1.5, 4.1.3, 4.3.1 |
+| `address_type` | address type K | IG 2.3, 4.2.2 `AdrTp`; E-QB3 |
+| `country` | not an assigned ISO 3166-1 alpha-2 code, exactly as encoded (upper case) | IG 2.3, 4.2.2 `Ctry` |
+| `amount` | 0 (use null for an open amount), negative, above 999 999 999.99 | IG 2.3, 4.2.2 `Amt` |
+| `currency` | not CHF | IG 2.3, 4.2.2 `Ccy`; README §7 |
+| `reference` | invalid QR reference or Creditor Reference, NON with a value ("0") | IG 2.3, 4.2.2 `Ref` |
+| `account` | invalid IBAN, or the wrong account for the reference type | IG 2.3, 4.2.2 `IBAN`, `Tp` |
+
+Party fields are reported as `creditor.<field>` / `debtor.<field>` (`name`, `street`,
+`building_number`, `postal_code`, `city`, `country`), the others as `address_type`,
+`amount`, `currency`, `reference`, `account` and `message`.
+
+What strict does differently from lenient, for the same input:
+
+* nothing is trimmed or cut - an over-long value is `too_long`;
+* the IBAN and the reference are encoded without whitespace, the IBAN upper-cased;
+* an empty debtor (`Party::isEmpty()`) is encoded as an empty group (IG 2.3, 4.1.5);
+  lenient writes its address type `S` and country `CH`, as `tcpdf2-bundle` did. For
+  any other valid input both modes yield the same payload.
+
+At data entry (OQ-QB1), normalise first, then check one field:
+
+```php
+use jonasarts\SwissQrBill\Field;
+use jonasarts\SwissQrBill\Text;
+use jonasarts\SwissQrBill\Validator;
+
+$city = Text::normalize($input);           // "Biel\n" -> "Biel"
+$violations = Validator::field(Field::CITY, $city);   // [] if valid
+```
+
+`Validator::field()` reports `required` for an empty name, postal code, city or
+country; an application with an optional debtor calls it only once the debtor is given.
+The country list is `resources/iso-3166-1-alpha-2.php` (source and date in its header).
+
+Lenient mode is deprecated
+--------------------------
+
+`Mode::LENIENT`, `Party::truncated()` and the address type K
+(`AddressType::COMBINED`, `Party::combined()`) are deprecated since 1.0 and removed in
+2.0 - use `Mode::STRICT`. Each use raises a silenced `E_USER_DEPRECATED` (Symfony
+convention): `QrBill::create()` in lenient mode (also as the default) once, plus once
+for type K; `Party::truncated()`, `Party::combined()` and `Payload::build()` with type K
+once per call. Lenient mode's output is unchanged.
+
+The IG 2.4 changes and why none of them changes CHF bills: [IG 2.4 delta](ig-2.4-delta.md).
 
 Development
 -----------

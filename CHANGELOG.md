@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Strict mode (QB.5, E-QB4): `Mode::STRICT`. `QrBill::create(..., Mode::STRICT)`
+  changes no data and either returns a bill whose payload is valid by IG 2.3 or throws
+  `Exception\InvalidQrBill` with the full list of violations (`violations`).
+- `Validator`: `bill()` (the arguments of `QrBill::create()`), `party()` and
+  `field(Field, string)` return `list<Violation>` without throwing - for data entry
+  (OQ-QB1: FR-CON BR-2a, FR-MDM FR-9j) and before issuing (FR-INV BR-15). Violation
+  codes: `charset`, `line_break`, `too_long`, `required`, `address_type`, `country`,
+  `amount`, `currency`, `reference`, `account` (constants on `Violation`). Party fields
+  are reported as `creditor.<field>` / `debtor.<field>`; a debtor is checked only if
+  it is not empty.
+- `Field` enum (`NAME`, `STREET`, `BUILDING_NUMBER`, `POSTAL_CODE`, `CITY`, `COUNTRY`,
+  `MESSAGE`) with `maxLength()` (70/70/16/16/35/-/140, in characters) and
+  `isRequired()`.
+- `Charset` (IG 2.3, 4.1.1, verified against the IG text): Basic Latin
+  U+0020-U+007E, Latin-1 Supplement U+00A0-U+00FF, Latin Extended-A U+0100-U+017F,
+  Ș ș Ț ț U+0218-U+021B and € U+20AC, UTF-8 only.
+- `Text::normalize()`: CR, LF and TAB to a blank, runs of blanks collapsed, blanks
+  trimmed - for the caller at data entry; the strict mode does not call it.
+- ISO 3166-1 alpha-2 list in `resources/iso-3166-1-alpha-2.php` (249 officially
+  assigned codes, from the IANA tz database 2026f, generated 2026-12-12); the strict
+  mode accepts only these, upper case.
+- `Violation::$position`: the 1-based character position of the first offending
+  character (`charset`, `line_break`, `too_long`), null otherwise.
+- `Party::isEmpty()`: no name and no address line.
+- `docs/ig-2.4-delta.md`: every change of IG 2.4 against 2.3 - none requires a change
+  for CHF bills.
 - `Iban`: the QR-bill account. `Iban::fromString()` removes whitespace, upper-cases
   and accepts only CH and LI IBANs of 21 characters (IG 2.3, 4.2.2, `IBAN`) with
   two check digits, a five-digit IID and a 12-character account number
@@ -57,9 +83,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Strict mode encodes an empty debtor as an empty ultimate-debtor group (IG 2.3,
+  4.1.5); the lenient mode keeps writing its address type `S` and country `CH`, as
+  `tcpdf2-bundle` 8.5.1 did. The lenient payload is unchanged.
+- `Mode::cases()` is now `[LENIENT, STRICT]`; `LENIENT` stays the default until 2.0.
 - `QrReference::generate()` takes `(string $payload, string $prefix = '')` instead of
   the bundle's `(?string $bankingCustomerIdentification, string $referenceNumber)`:
   prefix (FR-MDM BR-3) and payload are left-padded together to 26 digits
   (FR-INV BR-15). The former "exactly six digits customer identification" rule is not
   part of the library and stays in `tcpdf2-bundle`'s deprecated `BankingUtils`. A
   reference of zeros only is now rejected.
+
+### Deprecated
+
+- The lenient mode (E-QB4): `Mode::LENIENT`, `Party::truncated()` and the address
+  type K (`AddressType::COMBINED`, `Party::combined()`), "since 1.0, removed in 2.0 -
+  use Mode::STRICT". Each use raises a silenced `E_USER_DEPRECATED` (Symfony
+  convention, no `symfony/deprecation-contracts`): `QrBill::create()` in lenient mode,
+  including the default, once, plus once for type K; `Party::truncated()`,
+  `Party::combined()` and `Payload::build()` with type K once per call.

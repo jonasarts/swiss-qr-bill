@@ -10,9 +10,10 @@ applications.
 [![CI](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml)
 
 **Status: pre-1.0.** The payload and print forms moved from `tcpdf2-bundle` 8.5.1
-are in place, with the bundle's behaviour (the lenient mode), and QR references and
-Creditor References can be generated and validated. Account validation and the
-strict mode follow; the public API may change until 1.0.0.
+are in place, with the bundle's behaviour (the lenient mode, now deprecated); QR
+references, Creditor References and accounts are validated; the strict mode checks
+character set, field lengths and every other IG rule and reports each violation. The
+public API may change until 1.0.0.
 
 Scope
 -----
