@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Strict mode: a QR reference in EUR is reported as `reference` - the QR reference
   and the QR-IBAN are for CHF only (IG 2.4, 2.10, 2.12.1, 4.2.2 `Ref`).
+- `Validator::notices(Party $debtor, ?string $reference, ?string $subject, string
+  $currency)` and `Notice` (`field`, `code`, `detail`, `norm`): hints about valid
+  bills in EUR whose data may not reach the creditor once EUR is settled as SEPA
+  Credit Transfer - `eur_debtor_address` (IG 2.4, 4.2.2 `UltmtDbtr`, 5.1.4) and
+  `eur_message_with_reference` (4.2.2 `Ustrd`, 4.3.3). Never a breach; the strict mode
+  ignores them, the application's UI decides whether to show them.
 
 ## [0.2.0] - 2026-12-12
 

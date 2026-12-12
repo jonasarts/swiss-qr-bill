@@ -19,7 +19,8 @@ All in the namespace `jonasarts\SwissQrBill\`. Amounts are integers in centimes.
 | `CreditorReference` | Creditor Reference (SCOR, ISO 11649): `generate($payload)` for 1-21 characters A-Z/0-9 (upper-cased) adds "RF" and the MOD 97-10 check digits; `isValid()` ignores whitespace and case; `normalize()`; `format()` prints groups of four. |
 | `Iban` | The account, a CH or LI IBAN: `Iban::fromString()` removes whitespace, upper-cases and checks country, length 21, structure and the ISO 13616 check digits; `isValid()` for forms; `toString()`, `format()` (groups of four); `isQrIban()` for an IID of 30000-31999. |
 | `AccountRule` | `AccountRule::check($iban, $referenceType)` returns a `Violation` (field and code `account`) unless QRR goes with a QR-IBAN and SCOR/NON with a plain IBAN; null if they fit. |
-| `Validator` | The strict checks, side-effect free: `bill()`, `party()`, `field()` return a list of `Violation`s. |
+| `Validator` | The strict checks, side-effect free: `bill()`, `party()`, `field()` return a list of `Violation`s; `notices()` a list of `Notice`s. |
+| `Notice` | A hint about a valid bill that may lose data on its way (EUR): `field`, stable `code`, English `detail`, `norm`. Never a breach. |
 | `Field` | The checked text fields: `NAME`, `STREET`, `BUILDING_NUMBER`, `POSTAL_CODE`, `CITY`, `COUNTRY`, `MESSAGE`, with `maxLength()` and `isRequired()`. |
 | `Charset` | The character set of IG 2.3, 4.1.1: `isAllowed($codePoint)`, `isValid($string)`. |
 | `Text` | `Text::normalize()`: CR/LF/TAB to blank, blanks collapsed and trimmed - for data entry. |
@@ -177,10 +178,25 @@ Bills in CHF and EUR are accepted (`currency` parameter, default `CHF`). A QR re
 Creditor Reference or none (IG 2.4, "Change control"). The strict mode reports QRR in
 EUR as `reference`; the lenient mode does not check it.
 
-The library reports only what the IG forbids. That the ultimate debtor's address, or a
-message next to a Creditor Reference, may not reach the creditor once EUR is settled as
-SEPA Credit Transfer (by November 2027) is not a breach; warning the user about it is up
-to the consuming application's UI.
+The library rejects only what the IG forbids. Where the IG 2.4 notes for EUR that data
+"will not be forwarded" or that its transfer "is not guaranteed" once EUR is settled as
+SEPA Credit Transfer (by November 2027 at the latest), `Validator::notices()` returns a
+hint instead - the bill stays valid, the strict mode does not throw, and whether to show
+the hint is up to the application's UI:
+
+```php
+use jonasarts\SwissQrBill\Validator;
+
+foreach (Validator::notices($debtor, $reference, $subject, 'EUR') as $notice) {
+    // "debtor" eur_debtor_address "IG 2.4, 4.2.2 UltmtDbtr; 5.1.4"
+    echo $notice->field, ' ', $notice->code, ' ', $notice->norm, "\n";
+}
+```
+
+| Code | When (EUR only) | Norm |
+|---|---|---|
+| `eur_debtor_address` | the debtor has an address (street, building number, postal code, town) | IG 2.4, 4.2.2 `UltmtDbtr`; 5.1.4 |
+| `eur_message_with_reference` | a message next to a structured reference (QRR or SCOR) | IG 2.4, 4.2.2 `Ustrd`; 4.3.3 |
 
 The IG 2.4 changes and what they mean here: [IG 2.4 delta](ig-2.4-delta.md).
 
