@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace jonasarts\SwissQrBill;
+
+/**
+ * The address type used for both parties of a QR-bill.
+ *
+ * Implementation Guidelines 2.3, 4.2.2, element `AdrTp`: "S" for a structured address,
+ * "K" for a combined one.
+ */
+enum AddressType: string
+{
+    /** Structured address: street, building number, postal code and town in their own fields. */
+    case STRUCTURED = 'S';
+
+    /**
+     * Combined address: two free-form address lines.
+     *
+     * Deprecated. The Swiss Implementation Guidelines 2.3, in force since 21 November
+     * 2025, removed the option for combined address fields; the standard now defines the
+     * structured address as the only address type. Bills built with this type still work
+     * but no longer conform. Use {@see STRUCTURED} with {@see Party::structured()}.
+     *
+     * Decision E-QB3 (prerequisite QB, README §6): accepted in the lenient mode only, for
+     * existing data; removal in 2.0.
+     */
+    case COMBINED = 'K';
+}

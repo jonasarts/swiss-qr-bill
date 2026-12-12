@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace jonasarts\SwissQrBill\Tests\Unit;
+
+use jonasarts\SwissQrBill\AddressType;
+use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Mode;
+use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Payload;
+use jonasarts\SwissQrBill\QrBill;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What the bill prints, checked against what it encodes.
+ *
+ * Implementation Guidelines 2.3, 3.5.3 / 3.6.3: the printed amount uses a blank as the
+ * thousands separator and a full stop as the decimal separator, with two decimals
+ * ("CHF 1 590.00"). 3.5.4 / 3.6.2: the printed values are the ones in the Swiss QR Code.
+ *
+ * Moved from tcpdf2-bundle 8.5.1 (EsrBillTest); the mode and currency tests are new.
+ */
+final class QrBillTest extends TestCase
+{
+    /**
+     * The guidelines' own examples.
+     */
+    public function testTheAmountIsPrintedAsTheGuidelinesShowIt(): void
+    {
+        $this->assertSame('1 590.00', $this->bill(159000)->amountPrinted);
+        $this->assertSame('0.10', $this->bill(10)->amountPrinted);
+        $this->assertSame('999 999 999.99', $this->bill(Payload::MAX_AMOUNT)->amountPrinted);
+    }
+
+    /**
+     * Swept over every change in the number of digits, from one centime to the maximum:
+     * the printed amount is grouped in threes from the decimal point, and without the
+     * blanks it is exactly the amount the QR code carries.
+     */
+    public function testThePrintedAmountIsTheEncodedOneGroupedInThrees(): void
+    {
+        $amounts = [];
+        for ($power = 1; $power <= 11; ++$power) {
+            $amounts[] = 10 ** ($power - 1);
+            $amounts[] = 10 ** $power - 1;
+        }
+
+        foreach ($amounts as $amount) {
+            $bill = $this->bill($amount);
+            $encoded = explode("\n", $bill->qrPayload())[18];
+
+            $this->assertMatchesRegularExpression('/^\d{1,3}( \d{3})*\.\d{2}$/', $bill->amountPrinted, (string) $amount);
+            $this->assertSame($encoded, str_replace(' ', '', $bill->amountPrinted), (string) $amount);
+        }
+    }
+
+    /**
+     * "0" is a value like any other. It used to be taken for "nothing" when printing - a
+     * payer named "0" got the blank "Zahlbar durch (Name/Adresse)" field - while the QR
+     * code carried it, so the printed bill did not match its code.
+     *
+     * The bundle checks the printed information blocks, which it renders; here the values
+     * those blocks are built from are checked: the payer counts as named, and the line is
+     * among the payer's name, address lines and the additional information.
+     *
+     * @param array<string, string> $payerFields
+     */
+    #[DataProvider('zeroValueProvider')]
+    public function testAZeroIsPrintedAsItIsEncoded(AddressType $addressType, array $payerFields, string $subject, string $expectedLine): void
+    {
+        $bill = QrBill::create(
+            $addressType,
+            new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH'),
+            new Party(...['name' => 'Pia Rutschmann', 'countryCode' => 'CH', ...$payerFields]),
+            'CH4431999123000889012',
+            'CH5800791123000889012',
+            199700,
+            '210000000003139471430009017',
+            $subject,
+        );
+
+        $this->assertContains($expectedLine, explode("\n", $bill->qrPayload()));
+
+        $this->assertTrue($bill->sender->hasName());
+        $this->assertContains($expectedLine, [
+            $bill->sender->name,
+            ...$bill->sender->displayLines($bill->addressType),
+            ...($bill->hasSubject() ? [$bill->subject] : []),
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{0: AddressType, 1: array<string, string>, 2: string, 3: string}>
+     */
+    public static function zeroValueProvider(): iterable
+    {
+        yield 'payer named "0"' => [AddressType::STRUCTURED, ['name' => '0'], '', '0'];
+        yield 'additional information "0"' => [AddressType::STRUCTURED, [], '0', '0'];
+        yield 'address line "0" (type K)' => [AddressType::COMBINED, ['addressLine1' => '0'], '', '0'];
+    }
+
+    /**
+     * The lenient mode is the default (decision E-QB4) and is kept on the bill.
+     */
+    public function testTheModeDefaultsToLenient(): void
+    {
+        $this->assertSame(Mode::LENIENT, $this->bill(100)->mode);
+        $this->assertSame([Mode::LENIENT], Mode::cases());
+    }
+
+    /**
+     * The currency is a parameter, but only CHF is accepted so far (Implementation
+     * Guidelines 2.3, 4.2.2, element Ccy; prerequisite QB, README §7) - by the bill and by
+     * the payload builder alike, compared exactly.
+     *
+     * Swept over every code of three ASCII letters, upper and lower case, and over CHF
+     * with surrounding whitespace.
+     */
+    public function testOnlyChfIsAccepted(): void
+    {
+        $party = new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH');
+        $entryPoints = [
+            'QrBill::create()' => static fn (string $currency): string => QrBill::create(AddressType::STRUCTURED, $party, $party, 'CH4431999123000889012', 'CH5800791123000889012', 100, '', '', currency: $currency)->qrPayload(),
+            'Payload::build()' => static fn (string $currency): string => Payload::build(AddressType::STRUCTURED, 'CH5800791123000889012', $party, $party, 100, '', '', $currency),
+        ];
+
+        $codes = ['', 'CHF ', ' CHF', "CHF\n", 'CH', 'CHFF', 'EUR'];
+        foreach (range('A', 'Z') as $a) {
+            foreach (range('A', 'Z') as $b) {
+                foreach (range('A', 'Z') as $c) {
+                    $codes[] = $a.$b.$c;
+                    $codes[] = strtolower($a.$b.$c);
+                }
+            }
+        }
+
+        foreach ($entryPoints as $name => $call) {
+            $accepted = [];
+            $wrongMessages = [];
+
+            foreach ($codes as $code) {
+                try {
+                    $accepted[$code] = explode("\n", $call($code))[19];
+                } catch (InvalidArgumentException $e) {
+                    if (sprintf('The QR-bill currency must be "CHF", got "%s".', $code) !== $e->getMessage()) {
+                        $wrongMessages[$code] = $e->getMessage();
+                    }
+                }
+            }
+
+            // accepted codes mapped to the currency line they produced
+            $this->assertSame(['CHF' => 'CHF'], $accepted, $name);
+            $this->assertSame([], $wrongMessages, $name);
+        }
+
+        $this->assertSame('CHF', $this->bill(100)->currency);
+    }
+
+    private function bill(int $amount): QrBill
+    {
+        $party = new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH');
+
+        return QrBill::create(AddressType::STRUCTURED, $party, $party, 'CH4431999123000889012', 'CH5800791123000889012', $amount, '210000000003139471430009017', '');
+    }
+}
