@@ -27,8 +27,8 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
   before it is merged. Where a rule holds over a range (character set, IID
   range, lengths), test it with a sweep, not with single examples.
 - Before claiming done, all gates must pass: `composer check`
-  (validate, normalize, cs-check, rector-check, phpstan, test, audit) — and,
-  once `src/` holds code, `composer-require-checker check` and `composer-unused`.
+  (validate, normalize, cs-check, rector-check, phpstan, test, audit),
+  `composer-require-checker check` and `composer-unused`.
 
 ## Never
 

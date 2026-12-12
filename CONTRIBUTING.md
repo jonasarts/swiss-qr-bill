@@ -60,10 +60,9 @@ commits that fail `cs-check`, `rector-check` or `phpstan`. Always run
 
 `.github/workflows/ci.yml` enforces on every push/PR, in a static job on PHP 8.4:
 `composer validate --strict`, `composer normalize --dry-run`, `phpstan`,
-`cs-check`, `rector-check` and `composer audit`; and the unit suite on a
-PHP 8.2-8.5 × highest/lowest matrix. `composer-require-checker` and
-`composer-unused` join the static job with the first code in `src/` — both fail
-on an empty `src/`.
+`cs-check`, `rector-check`, `composer-require-checker check`, `composer-unused`
+and `composer audit`; and the unit suite on a PHP 8.2-8.5 × highest/lowest
+matrix.
 
 GitHub Actions are pinned to commit SHAs (version in a trailing comment) and the
 CI tools to exact versions; Renovate (`helpers:pinGitHubActionDigests`) keeps
