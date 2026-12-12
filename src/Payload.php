@@ -36,8 +36,9 @@ final class Payload
     public const CURRENCY = 'CHF';
 
     /**
-     * The currencies a QR-bill may carry (Implementation Guidelines 2.3, 4.2.2, element
-     * `Ccy`: "Only CHF and EUR are permitted.").
+     * The currencies a QR-bill may carry (Implementation Guidelines 2.3 and 2.4, 4.2.2,
+     * element `Ccy`: "Only CHF and EUR are permitted."). EUR only with a Creditor Reference
+     * or without reference (IG 2.4, "Change control"), see {@see Validator::bill()}.
      */
     public const CURRENCIES = ['CHF', 'EUR'];
 

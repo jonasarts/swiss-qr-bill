@@ -174,8 +174,13 @@ once per call. Lenient mode's output is unchanged.
 
 Bills in CHF and EUR are accepted (`currency` parameter, default `CHF`). A QR reference
 (and so a QR-IBAN) is for CHF only (IG 2.4, 2.10, 2.12.1); a bill in EUR takes a
-Creditor Reference or none. The strict mode reports QRR in EUR as `reference`; the
-lenient mode does not check it.
+Creditor Reference or none (IG 2.4, "Change control"). The strict mode reports QRR in
+EUR as `reference`; the lenient mode does not check it.
+
+The library reports only what the IG forbids. That the ultimate debtor's address, or a
+message next to a Creditor Reference, may not reach the creditor once EUR is settled as
+SEPA Credit Transfer (by November 2027) is not a breach; warning the user about it is up
+to the consuming application's UI.
 
 The IG 2.4 changes and what they mean here: [IG 2.4 delta](ig-2.4-delta.md).
 

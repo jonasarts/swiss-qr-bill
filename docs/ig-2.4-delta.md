@@ -13,12 +13,14 @@ and a word-by-word comparison of chapter 4 ("Swiss QR Code database"). Checked o
 2026-12-12.
 
 **Result: no change of 2.4 requires a change to this library for CHF bills.** For EUR
-bills, which the library accepts too, 2.4 adds one rule, implemented: no QR reference in
-EUR (row 2).
+bills, which the library accepts too, 2.4 adds one rule, implemented: "For invoicing in
+euros (EUR), only the combination IBAN/SCOR reference and IBAN/unstructured message is
+possible." (2.4, "Change control", p. 4) - the strict mode rejects a QR reference in EUR
+(row 2). This rule holds beyond November 2027, when EUR moves to SEPA Credit Transfer.
 
 | # | Change in 2.4 (chapter) | Applies to bills of this package | Action |
 |---|---|---|---|
-| 1 | Impact of the discontinuation of euroSIC; QR-bills in EUR are processed as SEPA Credit Transfers by November 2027 at the latest; note on SEPA CT and the elements it does not transmit - the ultimate debtor's address and the unstructured message next to a structured reference are not forwarded for EUR (General notes, 1.1, 4.2.2, 4.3.3, 5.1.3) | EUR only - information on processing, no rule for the payload | none; the elements are still encoded as given |
+| 1 | Impact of the discontinuation of euroSIC; QR-bills in EUR are processed as SEPA Credit Transfers by November 2027 at the latest; note on SEPA CT and the elements it does not transmit - the ultimate debtor's address and the unstructured message next to a structured reference are not forwarded for EUR (General notes, 1.1, 4.2.2, 4.3.3, 5.1.3) | EUR only - a note, not a prohibition: the address and the message "will not be forwarded" / their transfer "is not guaranteed" | none; both are still accepted and encoded for EUR - rejecting data that may still be forwarded would be stricter than the IG |
 | 2 | QR-IBAN and QR reference exclusively for CHF; the Creditor Reference for CHF and EUR (2.8, 2.10, 2.12, 4.2.2 `Ref`, 4.3.2) | yes, for EUR | implemented: the strict mode reports a QR reference in EUR as `reference` (`Validator`); CHF unchanged |
 | 3 | `PstCd` and `TwnNm` of the creditor marked "D*": "Due to the obligation to provide a structured address, the element must always be supplied." (4.2.2; also 5.2) | yes | none - already required since 2.3, 4.3.1 ("'Postal code', 'Town' and 'Country' must be filled in"); strict mode reports `required` |
 | 4 | Status "A" (additional) redefined: lines are omitted if unused, are not relevant for payment processing, and "QR-bills with errors in lines with status A may not be rejected"; status "B" removed (4.2.1, Table 7) | no - the library never fills billing information (`StrdBkgInf`) or alternative procedures (`AltPmt`) | none |

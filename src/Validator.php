@@ -206,9 +206,15 @@ final class Validator
      * The type is detected from the reference, so NON with a value is the reference "0",
      * which the lenient mode drops.
      *
-     * IG 2.4, 2.12.1: the QR reference "can be used by the invoice issuer as a structured
-     * reference for invoicing in CHF" (also 2.10, 4.2.2 `Ref`: "May only be used for
-     * invoices in CHF"); a bill in EUR takes a Creditor Reference or none (2.12.2).
+     * IG 2.4, "Change control" (p. 4): "For invoicing in euros (EUR), only the combination
+     * IBAN/SCOR reference and IBAN/unstructured message is possible." The QR reference
+     * "can be used by the invoice issuer as a structured reference for invoicing in CHF"
+     * (2.12.1; also 2.10, 4.2.2 `Ref`: "May only be used for invoices in CHF").
+     *
+     * Nothing else is rejected for EUR: that the ultimate debtor's address and a message
+     * next to a structured reference may not reach the creditor once EUR runs as SEPA
+     * Credit Transfer (by November 2027) is a note, not a prohibition (4.2.2 `UltmtDbtr`,
+     * `Ustrd`; 4.3.3; 5.1.4).
      */
     private static function reference(ReferenceType $type, string $reference, string $currency): ?Violation
     {
