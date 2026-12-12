@@ -70,6 +70,19 @@ enum ReferenceType: string
      */
     public function usesQrIban(): bool
     {
+        return $this->requiresQrIban();
+    }
+
+    /**
+     * Whether the account must be a QR-IBAN; otherwise it must be a plain IBAN.
+     *
+     * 4.2.2, element `Tp`: "Must contain the code QRR where a QR-IBAN is used; where the
+     * IBAN is used, either the SCOR or NON code can be entered."; 2.12.2: a Creditor
+     * Reference presupposes an IBAN, "A QR-IBAN cannot be used."; FR-MDM BR-3, FR-9b.
+     * {@see AccountRule::check()} enforces it.
+     */
+    public function requiresQrIban(): bool
+    {
         return self::QRR === $this;
     }
 

@@ -111,6 +111,26 @@ final class QrBillTest extends TestCase
     }
 
     /**
+     * Lenient mode keeps the behaviour of tcpdf2-bundle 8.5.1 (E-QB4; QB.4 §4.4): the
+     * account is picked by reference type and taken as given - neither the IBAN check nor
+     * the account rule throws, even for an invalid IBAN or a plain IBAN with QRR. Strict
+     * mode (QB.5) will report these.
+     */
+    public function testLenientModeDoesNotCheckTheAccount(): void
+    {
+        $party = new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH');
+
+        // QRR on a plain IBAN given as the QR-IBAN
+        $bill = QrBill::create(AddressType::STRUCTURED, $party, $party, 'CH9300762011623852957', 'CH9300762011623852958', 100, '210000000003139471430009017', '');
+        $this->assertSame('CH9300762011623852957', $bill->iban);
+
+        // SCOR on a QR-IBAN given as the IBAN, with a wrong check digit
+        $bill = QrBill::create(AddressType::STRUCTURED, $party, $party, '', 'CH4431999123000889013', 100, 'RF18539007547034', '');
+        $this->assertSame('CH4431999123000889013', $bill->iban);
+        $this->assertStringContainsString("\nCH4431999123000889013\n", $bill->qrPayload());
+    }
+
+    /**
      * The currency is a parameter, but only CHF is accepted so far (Implementation
      * Guidelines 2.3, 4.2.2, element Ccy; prerequisite QB, README §7) - by the bill and by
      * the payload builder alike, compared exactly.
