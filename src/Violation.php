@@ -35,10 +35,10 @@ final readonly class Violation
     /** Zero, negative or above 999 999 999.99 (IG 2.3, 4.2.2, `Amt`). */
     public const AMOUNT = 'amount';
 
-    /** Not CHF (IG 2.3, 4.2.2, `Ccy`; prerequisite QB, README §7). */
+    /** Neither CHF nor EUR (IG 2.3, 4.2.2, `Ccy`). */
     public const CURRENCY = 'currency';
 
-    /** An invalid QR or Creditor Reference, or NON with a value (IG 2.3, 4.2.2, `Ref`). */
+    /** An invalid QR or Creditor Reference, NON with a value, or a QR reference in EUR (IG 2.3, 4.2.2, `Ref`; IG 2.4, 2.12.1). */
     public const REFERENCE = 'reference';
 
     /** An invalid IBAN, or the wrong account for the reference type (IG 2.3, 4.2.2, `IBAN`, `Tp`). */

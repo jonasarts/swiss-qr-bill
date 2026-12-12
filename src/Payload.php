@@ -25,17 +25,21 @@ final class Payload
     public const LINE_COUNT = 34;
 
     /**
-     * The largest amount a QR-bill carries, in centimes: 999 999 999.99 CHF
+     * The largest amount a QR-bill carries, in centimes: 999 999 999.99 CHF or EUR
      * (Implementation Guidelines 2.3, 4.2.2, element `Amt`).
      */
     public const MAX_AMOUNT = 99_999_999_999;
 
     /**
-     * The only currency accepted so far. The Implementation Guidelines 2.3, 4.2.2, element
-     * `Ccy`, permit CHF and EUR; EUR is deferred to FR-CUR, and the currency is already a
-     * parameter so that there is one place to open it (prerequisite QB, README §7).
+     * The default currency.
      */
     public const CURRENCY = 'CHF';
+
+    /**
+     * The currencies a QR-bill may carry (Implementation Guidelines 2.3, 4.2.2, element
+     * `Ccy`: "Only CHF and EUR are permitted.").
+     */
+    public const CURRENCIES = ['CHF', 'EUR'];
 
     /**
      * Fields of the "ultimate creditor" block, unused but positionally required
@@ -71,7 +75,7 @@ final class Payload
      *
      * @param int|null $amount in centimes; null or 0 for an open bill
      *
-     * @throws InvalidArgumentException if the amount is out of range or the currency is not CHF
+     * @throws InvalidArgumentException if the amount is out of range or the currency is neither CHF nor EUR
      */
     public static function build(
         AddressType $addressType,
@@ -171,20 +175,19 @@ final class Payload
     }
 
     /**
-     * Reject any currency but CHF.
+     * Reject any currency but CHF and EUR.
      *
-     * Implementation Guidelines 2.3, 4.2.2, element `Ccy`, permit "CHF" and "EUR"; the
-     * library accepts CHF only until FR-CUR opens EUR (prerequisite QB, README §7). The
-     * code is compared exactly, as it is encoded.
+     * Implementation Guidelines 2.3, 4.2.2, element `Ccy`: "Only CHF and EUR are
+     * permitted." The code is compared exactly, as it is encoded.
      *
      * @internal
      *
-     * @throws InvalidArgumentException if the currency is not {@see CURRENCY}
+     * @throws InvalidArgumentException if the currency is not one of {@see CURRENCIES}
      */
     public static function assertCurrency(string $currency): void
     {
-        if (self::CURRENCY !== $currency) {
-            throw new InvalidArgumentException(sprintf('The QR-bill currency must be "%s", got "%s".', self::CURRENCY, $currency));
+        if (!in_array($currency, self::CURRENCIES, true)) {
+            throw new InvalidArgumentException(sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', $currency));
         }
     }
 

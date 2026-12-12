@@ -64,11 +64,11 @@ final readonly class QrBill
      * else is checked but the amount range and the currency.
      *
      * @param int|null $amount   in centimes; null for an open bill (lenient also 0)
-     * @param string   $currency only "CHF" so far (Implementation Guidelines 2.3, 4.2.2, `Ccy`;
-     *                           prerequisite QB, README §7)
+     * @param string   $currency "CHF" or "EUR" (Implementation Guidelines 2.3, 4.2.2, `Ccy`); a
+     *                           QR reference only with CHF (IG 2.4, 2.12.1; strict mode)
      *
      * @throws InvalidQrBill            in strict mode, if any rule is broken
-     * @throws InvalidArgumentException in lenient mode, if the amount is out of range or the currency is not CHF
+     * @throws InvalidArgumentException in lenient mode, if the amount is out of range or the currency is neither CHF nor EUR
      */
     public static function create(
         AddressType $addressType,

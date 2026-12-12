@@ -132,14 +132,14 @@ final class QrBillTest extends TestCase
     }
 
     /**
-     * The currency is a parameter, but only CHF is accepted so far (Implementation
-     * Guidelines 2.3, 4.2.2, element Ccy; prerequisite QB, README §7) - by the bill and by
-     * the payload builder alike, compared exactly.
+     * Exactly CHF and EUR are accepted (Implementation Guidelines 2.3, 4.2.2, element Ccy:
+     * "Only CHF and EUR are permitted.") - by the bill and by the payload builder alike,
+     * compared exactly, and encoded as given.
      *
      * Swept over every code of three ASCII letters, upper and lower case, and over CHF
-     * with surrounding whitespace.
+     * and EUR with surrounding whitespace.
      */
-    public function testOnlyChfIsAccepted(): void
+    public function testOnlyChfAndEurAreAccepted(): void
     {
         $party = new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH');
         $entryPoints = [
@@ -147,7 +147,7 @@ final class QrBillTest extends TestCase
             'Payload::build()' => static fn (string $currency): string => Payload::build(AddressType::STRUCTURED, 'CH5800791123000889012', $party, $party, 100, '', '', $currency),
         ];
 
-        $codes = ['', 'CHF ', ' CHF', "CHF\n", 'CH', 'CHFF', 'EUR'];
+        $codes = ['', 'CHF ', ' CHF', "CHF\n", 'CH', 'CHFF', 'EUR ', ' EUR', 'EU', 'EURO'];
         foreach (range('A', 'Z') as $a) {
             foreach (range('A', 'Z') as $b) {
                 foreach (range('A', 'Z') as $c) {
@@ -165,14 +165,14 @@ final class QrBillTest extends TestCase
                 try {
                     $accepted[$code] = explode("\n", $call($code))[19];
                 } catch (InvalidArgumentException $e) {
-                    if (sprintf('The QR-bill currency must be "CHF", got "%s".', $code) !== $e->getMessage()) {
+                    if (sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', $code) !== $e->getMessage()) {
                         $wrongMessages[$code] = $e->getMessage();
                     }
                 }
             }
 
             // accepted codes mapped to the currency line they produced
-            $this->assertSame(['CHF' => 'CHF'], $accepted, $name);
+            $this->assertSame(['CHF' => 'CHF', 'EUR' => 'EUR'], $accepted, $name);
             $this->assertSame([], $wrongMessages, $name);
         }
 

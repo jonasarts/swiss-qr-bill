@@ -163,13 +163,13 @@ final class Validator
             $violations[] = $amountViolation;
         }
 
-        if (Payload::CURRENCY !== $currency) {
-            // IG 2.3, 4.2.2, Ccy: CHF or EUR; EUR deferred to FR-CUR (README §7)
-            $violations[] = new Violation('currency', Violation::CURRENCY, sprintf('The currency must be "%s", got "%s".', Payload::CURRENCY, $currency));
+        if (!in_array($currency, Payload::CURRENCIES, true)) {
+            // IG 2.3, 4.2.2, Ccy: "Only CHF and EUR are permitted."
+            $violations[] = new Violation('currency', Violation::CURRENCY, sprintf('The currency must be "CHF" or "EUR", got "%s".', $currency));
         }
 
         $type = ReferenceType::detect($reference);
-        $referenceViolation = self::reference($type, ReferenceType::normalize($reference));
+        $referenceViolation = self::reference($type, ReferenceType::normalize($reference), $currency);
         if ($referenceViolation instanceof Violation) {
             $violations[] = $referenceViolation;
         }
@@ -205,9 +205,17 @@ final class Validator
      *
      * The type is detected from the reference, so NON with a value is the reference "0",
      * which the lenient mode drops.
+     *
+     * IG 2.4, 2.12.1: the QR reference "can be used by the invoice issuer as a structured
+     * reference for invoicing in CHF" (also 2.10, 4.2.2 `Ref`: "May only be used for
+     * invoices in CHF"); a bill in EUR takes a Creditor Reference or none (2.12.2).
      */
-    private static function reference(ReferenceType $type, string $reference): ?Violation
+    private static function reference(ReferenceType $type, string $reference, string $currency): ?Violation
     {
+        if (ReferenceType::QRR === $type && 'EUR' === $currency && QrReference::isValid($reference)) {
+            return new Violation('reference', Violation::REFERENCE, 'A QR reference may only be used for invoices in CHF; use a Creditor Reference (SCOR) or none for EUR.');
+        }
+
         return match ($type) {
             ReferenceType::NON => '' === $reference
                 ? null

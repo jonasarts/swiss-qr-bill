@@ -167,10 +167,31 @@ final class StrictModeTest extends TestCase
     public function testAmountAndCurrencyAreCollected(): void
     {
         try {
-            QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, -1, self::QRR, null, Mode::STRICT, 'EUR');
+            QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, -1, self::QRR, null, Mode::STRICT, 'USD');
             $this->fail('InvalidQrBill expected');
         } catch (InvalidQrBill $invalidQrBill) {
             $this->assertSame(['amount', 'currency'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBill->violations));
+        }
+    }
+
+    /**
+     * A bill in EUR (IG 2.3, 4.2.2, `Ccy`): the strict and the lenient payload carry
+     * "EUR" and are identical; a QR reference in EUR is rejected (IG 2.4, 2.12.1).
+     */
+    public function testABillInEur(): void
+    {
+        $lenient = QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, 199700, 'RF18539007547034', null, Mode::LENIENT, 'EUR');
+        $strict = QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, 199700, 'RF18539007547034', null, Mode::STRICT, 'EUR');
+
+        $this->assertSame('EUR', $strict->currency);
+        $this->assertSame('EUR', explode("\n", $strict->qrPayload())[19]);
+        $this->assertSame($lenient->qrPayload(), $strict->qrPayload());
+
+        try {
+            QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, 199700, self::QRR, null, Mode::STRICT, 'EUR');
+            $this->fail('InvalidQrBill expected');
+        } catch (InvalidQrBill $invalidQrBill) {
+            $this->assertSame(['reference'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBill->violations));
         }
     }
 

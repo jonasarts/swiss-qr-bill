@@ -32,13 +32,13 @@ final class ValidatorTest extends TestCase
      * the largest amount.
      */
     #[DataProvider('validBillProvider')]
-    public function testAValidBillReportsNothing(Party $debtor, ?int $amount, ?string $reference, ?string $subject): void
+    public function testAValidBillReportsNothing(Party $debtor, ?int $amount, ?string $reference, ?string $subject, string $currency = 'CHF'): void
     {
-        $this->assertSame([], Validator::bill(AddressType::STRUCTURED, $this->creditor(), $debtor, self::QR_IBAN, self::IBAN, $amount, $reference, $subject));
+        $this->assertSame([], Validator::bill(AddressType::STRUCTURED, $this->creditor(), $debtor, self::QR_IBAN, self::IBAN, $amount, $reference, $subject, $currency));
     }
 
     /**
-     * @return iterable<string, array{0: Party, 1: int|null, 2: string|null, 3: string|null}>
+     * @return iterable<string, array{0: Party, 1: int|null, 2: string|null, 3: string|null, 4?: string}>
      */
     public static function validBillProvider(): iterable
     {
@@ -49,6 +49,8 @@ final class ValidatorTest extends TestCase
         yield 'NON, empty reference' => [new Party(''), 100, '', ''];
         yield 'largest amount' => [self::debtor(), Payload::MAX_AMOUNT, self::QRR, null];
         yield 'debtor without street and building number (FR-MDM D17)' => [Party::structured('Pia Rutschmann', null, null, '9400', 'Rorschach'), 100, self::QRR, null];
+        yield 'EUR with SCOR' => [self::debtor(), 100, self::SCOR, null, 'EUR'];
+        yield 'EUR without reference' => [self::debtor(), 100, null, null, 'EUR'];
         yield 'Romanian and euro characters' => [Party::structured('Ștefan Țurcanu', 'Strada Mare', '1', '010011', 'București', 'RO'), 100, self::QRR, 'Preț 10 €'];
     }
 
@@ -90,7 +92,8 @@ final class ValidatorTest extends TestCase
         yield 'amount: 0' => [['amount' => 0], 'amount', Violation::AMOUNT];
         yield 'amount: negative' => [['amount' => -1], 'amount', Violation::AMOUNT];
         yield 'amount: above 999 999 999.99' => [['amount' => Payload::MAX_AMOUNT + 1], 'amount', Violation::AMOUNT];
-        yield 'currency: EUR' => [['currency' => 'EUR'], 'currency', Violation::CURRENCY];
+        yield 'currency: USD' => [['currency' => 'USD'], 'currency', Violation::CURRENCY];
+        yield 'reference: QRR in EUR (IG 2.4, 2.12.1)' => [['currency' => 'EUR'], 'reference', Violation::REFERENCE];
         yield 'reference: QRR with a wrong check digit' => [['reference' => '210000000003139471430009018'], 'reference', Violation::REFERENCE];
         yield 'reference: QRR of zeros only' => [['reference' => str_repeat('0', 27)], 'reference', Violation::REFERENCE];
         yield 'reference: SCOR with wrong check digits' => [['reference' => 'RF19539007547034', 'qrIban' => '', 'iban' => self::IBAN], 'reference', Violation::REFERENCE];
@@ -132,7 +135,7 @@ final class ValidatorTest extends TestCase
             'amount' => -5,
             'reference' => '1',
             'subject' => str_repeat('x', 141),
-            'currency' => 'EUR',
+            'currency' => 'USD',
         ]);
 
         $this->assertSame([
@@ -189,19 +192,42 @@ final class ValidatorTest extends TestCase
     }
 
     /**
-     * Only "CHF", compared exactly - swept over every three-letter code in both cases.
+     * Only "CHF" and "EUR", compared exactly (IG 2.3, 4.2.2, `Ccy`) - swept over every
+     * three-letter code in both cases. The bill uses a Creditor Reference, which both
+     * currencies allow.
      */
-    public function testOnlyChfPasses(): void
+    public function testOnlyChfAndEurPass(): void
     {
         foreach (range('A', 'Z') as $a) {
             foreach (range('A', 'Z') as $b) {
                 foreach (range('A', 'Z') as $c) {
                     foreach ([$a.$b.$c, strtolower($a.$b.$c)] as $currency) {
-                        $this->assertSame('CHF' === $currency ? [] : [['currency', Violation::CURRENCY]], $this->pairs($this->validate(['currency' => $currency])), $currency);
+                        $expected = in_array($currency, ['CHF', 'EUR'], true) ? [] : [['currency', Violation::CURRENCY]];
+                        $this->assertSame($expected, $this->pairs($this->validate(['currency' => $currency, 'reference' => self::SCOR, 'qrIban' => '', 'iban' => self::IBAN])), $currency);
                     }
                 }
             }
         }
+    }
+
+    /**
+     * A QR reference only for CHF (IG 2.4, 2.10, 2.12.1, 4.2.2 `Ref`): swept over both
+     * currencies and every reference type - QRR in EUR is the one combination rejected,
+     * as "reference"; SCOR and NON go with both.
+     */
+    public function testTheQrReferenceIsForChfOnly(): void
+    {
+        foreach (['CHF', 'EUR'] as $currency) {
+            foreach ([self::QRR, self::SCOR, null] as $reference) {
+                $expected = 'EUR' === $currency && self::QRR === $reference ? [['reference', Violation::REFERENCE]] : [];
+                $this->assertSame($expected, $this->pairs($this->validate(['currency' => $currency, 'reference' => $reference])), $currency.' '.var_export($reference, true));
+            }
+        }
+
+        // an invalid QR reference in EUR is reported once, as invalid
+        $violations = $this->validate(['currency' => 'EUR', 'reference' => '210000000003139471430009018']);
+        $this->assertCount(1, $violations);
+        $this->assertStringContainsString('not a valid QR reference', $violations[0]->detail);
     }
 
     /**
