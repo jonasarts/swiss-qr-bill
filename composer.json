@@ -1,0 +1,78 @@
+{
+    "name": "jonasarts/swiss-qr-bill",
+    "description": "Engine-free Swiss QR-bill library: SPC payload, QR and Creditor References, IBAN/QR-IBAN checks (no rendering)",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "qr-bill",
+        "qr-rechnung",
+        "swiss",
+        "iban",
+        "iso-11649"
+    ],
+    "authors": [
+        {
+            "name": "Jonas Hauser",
+            "email": "symfony@jonasarts.com",
+            "homepage": "https://www.jonasarts.com"
+        }
+    ],
+    "homepage": "https://github.com/jonasarts/swiss-qr-bill",
+    "require": {
+        "php": ">=8.2",
+        "ext-ctype": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "ergebnis/composer-normalize": "^2.52",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.0 || ^12.0 || ^13.0",
+        "rector/rector": "^2.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "jonasarts\\SwissQrBill\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "jonasarts\\SwissQrBill\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "check": [
+            "@composer validate --strict",
+            "@composer normalize --dry-run",
+            "@cs-check",
+            "@rector-check",
+            "@phpstan",
+            "@test",
+            "@composer audit"
+        ],
+        "cs": "php-cs-fixer fix",
+        "cs-check": "php-cs-fixer fix --dry-run --diff",
+        "fix": [
+            "@rector",
+            "@cs"
+        ],
+        "hooks": "git config core.hooksPath .githooks",
+        "phpstan": "phpstan analyse",
+        "rector": "rector process",
+        "rector-check": "rector process --dry-run",
+        "test": "phpunit --testsuite unit"
+    },
+    "scripts-descriptions": {
+        "check": "Run all local gates (report only): validate, normalize, cs, rector, phpstan, tests, audit.",
+        "fix": "Apply Rector, then PHP-CS-Fixer (review the result with git diff).",
+        "hooks": "Activate the repository's git hooks (.githooks/pre-commit)."
+    }
+}
