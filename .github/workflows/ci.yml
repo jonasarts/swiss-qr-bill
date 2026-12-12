@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: "Static analysis and quality gates (PHP 8.4)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, mbstring
+          # composer-require-checker and composer-unused are not run yet: both
+          # fail on an empty src/ ("no symbols found" / php, ext-* reported as
+          # unused). They are added with the first src/ code (QB.2).
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-progress
+
+      - name: Check composer.json normalization
+        run: composer normalize --dry-run --diff
+
+      - name: PHPStan
+        run: composer phpstan
+
+      - name: PHP-CS-Fixer (dry-run)
+        run: composer cs-check
+
+      - name: Rector (dry-run)
+        run: composer rector-check
+
+      - name: Security audit
+        run: composer audit
+
+  tests:
+    name: "Unit tests (PHP ${{ matrix.php }}, ${{ matrix.deps }} deps)"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.2', '8.3', '8.4', '8.5' ]
+        deps: [ 'highest', 'lowest' ]
+        # The package has no runtime dependencies; "lowest" exercises the lowest
+        # dev tooling each PHP version resolves (PHPUnit 11.x). No exclusions.
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies (${{ matrix.deps }})
+        run: |
+          if [ "${{ matrix.deps }}" = "lowest" ]; then
+            composer update --prefer-lowest --prefer-dist --no-progress
+          else
+            composer update --prefer-dist --no-progress
+          fi
+
+      - name: Unit tests
+        run: composer test
