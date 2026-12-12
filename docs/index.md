@@ -131,8 +131,8 @@ try {
 | `address_type` | address type K | IG 2.3, 4.2.2 `AdrTp`; E-QB3 |
 | `country` | not an assigned ISO 3166-1 alpha-2 code, exactly as encoded (upper case) | IG 2.3, 4.2.2 `Ctry` |
 | `amount` | 0 (use null for an open amount), negative, above 999 999 999.99 | IG 2.3, 4.2.2 `Amt` |
-| `currency` | not CHF | IG 2.3, 4.2.2 `Ccy`; README §7 |
-| `reference` | invalid QR reference or Creditor Reference, NON with a value ("0") | IG 2.3, 4.2.2 `Ref` |
+| `currency` | neither CHF nor EUR | IG 2.3, 4.2.2 `Ccy` |
+| `reference` | invalid QR reference or Creditor Reference, NON with a value ("0"), a QR reference in EUR | IG 2.3, 4.2.2 `Ref`; IG 2.4, 2.12.1 |
 | `account` | invalid IBAN, or the wrong account for the reference type | IG 2.3, 4.2.2 `IBAN`, `Tp` |
 
 Party fields are reported as `creditor.<field>` / `debtor.<field>` (`name`, `street`,
@@ -172,7 +172,12 @@ convention): `QrBill::create()` in lenient mode (also as the default) once, plus
 for type K; `Party::truncated()`, `Party::combined()` and `Payload::build()` with type K
 once per call. Lenient mode's output is unchanged.
 
-The IG 2.4 changes and why none of them changes CHF bills: [IG 2.4 delta](ig-2.4-delta.md).
+Bills in CHF and EUR are accepted (`currency` parameter, default `CHF`). A QR reference
+(and so a QR-IBAN) is for CHF only (IG 2.4, 2.10, 2.12.1); a bill in EUR takes a
+Creditor Reference or none. The strict mode reports QRR in EUR as `reference`; the
+lenient mode does not check it.
+
+The IG 2.4 changes and what they mean here: [IG 2.4 delta](ig-2.4-delta.md).
 
 Development
 -----------

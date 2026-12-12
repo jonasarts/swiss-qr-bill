@@ -3,8 +3,8 @@ swiss-qr-bill
 
 An engine-free PHP library for the Swiss QR-bill (QR-Rechnung), following the SIX
 *Swiss Implementation Guidelines QR-bill* (IG 2.3; 2.4 for CHF without technical
-change). It is meant to be the single source of the QR-bill rules for
-[jonasarts/tcpdf2-bundle](https://github.com/jonasarts/tcpdf2-bundle) and other
+change), for bills in CHF and EUR. It is meant to be the single source of the QR-bill
+rules for [jonasarts/tcpdf2-bundle](https://github.com/jonasarts/tcpdf2-bundle) and other
 applications.
 
 [![CI](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml)

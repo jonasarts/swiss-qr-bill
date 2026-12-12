@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bills in EUR are accepted: the currency may be `CHF` or `EUR` (IG 2.3, 4.2.2,
+  `Ccy`), in `QrBill::create()`, `Payload::build()` and `Validator::bill()`;
+  `Payload::CURRENCIES` lists both, `Payload::CURRENCY` stays the default `CHF`. The
+  `currency` violation now means "neither CHF nor EUR".
+
+### Added
+
+- Strict mode: a QR reference in EUR is reported as `reference` - the QR reference
+  and the QR-IBAN are for CHF only (IG 2.4, 2.10, 2.12.1, 4.2.2 `Ref`).
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

@@ -4,21 +4,22 @@ IG QR-bill 2.4 against 2.3
 The library cites the SIX *Swiss Implementation Guidelines for the QR-bill* **2.3**
 (version of 20.11.2023, valid from 21 November 2025). Version **2.4** (24.02.2026) is
 valid from 14 November 2026; 2.3 stays valid until November 2027. This page lists every
-change of 2.4 against 2.3 and whether it applies to the CHF bills this library builds
-(prerequisite QB, QB.5 §4.6).
+change of 2.4 against 2.3 and whether it applies to the bills this library builds, in CHF
+and EUR (prerequisite QB, QB.5 §4.6).
 
 Sources: the English PDFs `ig-qr-bill-v2.3-en.pdf` and `ig-qr-bill-v2.4-en.pdf` from
 six-group.com (*Download Centre*, QR-bill), compared through the 2.4 revision history
 and a word-by-word comparison of chapter 4 ("Swiss QR Code database"). Checked on
 2026-12-12.
 
-**Result: no change of 2.4 requires a change to this library for CHF bills.** The
-changes marked "yes" already hold here.
+**Result: no change of 2.4 requires a change to this library for CHF bills.** For EUR
+bills, which the library accepts too, 2.4 adds one rule, implemented: no QR reference in
+EUR (row 2).
 
-| # | Change in 2.4 (chapter) | Applies to CHF bills of this package | Action |
+| # | Change in 2.4 (chapter) | Applies to bills of this package | Action |
 |---|---|---|---|
-| 1 | Impact of the discontinuation of euroSIC; QR-bills in EUR are processed as SEPA Credit Transfers by November 2027 at the latest; note on SEPA CT and the elements it does not transmit - the ultimate debtor's address and the unstructured message next to a structured reference are not forwarded for EUR (General notes, 1.1, 4.2.2, 4.3.3, 5.1.3) | no - EUR only | none; relevant when FR-CUR opens EUR |
-| 2 | QR-IBAN and QR reference exclusively for CHF; the Creditor Reference for CHF and EUR (2.8, 2.10, 2.12, 4.2.2 `Ref`, 4.3.2) | yes | none - only CHF is accepted (`Payload::CURRENCY`, `currency` violation). When EUR is opened, QRR must be rejected for EUR. |
+| 1 | Impact of the discontinuation of euroSIC; QR-bills in EUR are processed as SEPA Credit Transfers by November 2027 at the latest; note on SEPA CT and the elements it does not transmit - the ultimate debtor's address and the unstructured message next to a structured reference are not forwarded for EUR (General notes, 1.1, 4.2.2, 4.3.3, 5.1.3) | EUR only - information on processing, no rule for the payload | none; the elements are still encoded as given |
+| 2 | QR-IBAN and QR reference exclusively for CHF; the Creditor Reference for CHF and EUR (2.8, 2.10, 2.12, 4.2.2 `Ref`, 4.3.2) | yes, for EUR | implemented: the strict mode reports a QR reference in EUR as `reference` (`Validator`); CHF unchanged |
 | 3 | `PstCd` and `TwnNm` of the creditor marked "D*": "Due to the obligation to provide a structured address, the element must always be supplied." (4.2.2; also 5.2) | yes | none - already required since 2.3, 4.3.1 ("'Postal code', 'Town' and 'Country' must be filled in"); strict mode reports `required` |
 | 4 | Status "A" (additional) redefined: lines are omitted if unused, are not relevant for payment processing, and "QR-bills with errors in lines with status A may not be rejected"; status "B" removed (4.2.1, Table 7) | no - the library never fills billing information (`StrdBkgInf`) or alternative procedures (`AltPmt`) | none |
 | 5 | Romansh as an additional correspondence language, incl. the "DO NOT USE FOR PAYMENT" text "BETG DUVRAR PER IL PAJAMENT" (3.2, 4.4, Annex C) | no - labels and texts are rendered by the consumer | none |
