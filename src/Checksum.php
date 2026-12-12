@@ -18,6 +18,12 @@ final class Checksum
      */
     private const MOD10_TABLE = [0, 9, 4, 6, 8, 2, 7, 1, 3, 5];
 
+    /**
+     * The characters of ISO 7064 MOD 97-10 as used by ISO 11649 and ISO 13616; the
+     * position is the value (A = 10 ... Z = 35).
+     */
+    private const MOD97_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
     private function __construct()
     {
     }
@@ -41,6 +47,37 @@ final class Checksum
         }
 
         return (10 - $next) % 10;
+    }
+
+    /**
+     * The remainder modulo 97 of an alphanumeric string read as one number, with each
+     * letter replaced by two digits (A = 10 ... Z = 35) - the arithmetic of ISO 7064
+     * MOD 97-10, shared by the Creditor Reference (ISO 11649) and the IBAN (ISO 13616).
+     *
+     * The number is far too long for an integer, so it is reduced one character at a time:
+     * the carried remainder (at most 96) is shifted by one digit for a digit and by two for
+     * a letter, which stays far below 2^31. No bcmath (prerequisite QB, E-QB5).
+     *
+     * @return int<0, 96>
+     *
+     * @throws InvalidArgumentException if $value contains anything but 0-9 and A-Z
+     */
+    public static function mod97(string $value): int
+    {
+        $remainder = 0;
+
+        for ($i = 0; $i < strlen($value); ++$i) {
+            // ISO 7064 MOD 97-10 / ISO 11649: a digit is its value, a letter two digits, A = 10 ... Z = 35
+            $number = strpos(self::MOD97_ALPHABET, $value[$i]);
+
+            if (false === $number) {
+                throw new InvalidArgumentException('The modulo 97 remainder is only defined for the digits 0-9 and the letters A-Z');
+            }
+
+            $remainder = ($remainder * ($number < 10 ? 10 : 100) + $number) % 97;
+        }
+
+        return $remainder;
     }
 
     /**

@@ -10,20 +10,27 @@ use jonasarts\SwissQrBill\Format;
 use jonasarts\SwissQrBill\QrReference;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
- * Fixed test vectors for the QR-bill reference helpers: the recursive Modulo 10 check
- * digit, the print grouping and the QR reference.
+ * The QR reference (QRR): generation from prefix and payload, validation and the
+ * recursive Modulo 10 check digit (IG 2.3, 4.2.2, element `Ref`; 2.12; FR-INV BR-15;
+ * FR-MDM BR-3).
  *
- * Expected values were computed independently from the recursive modulo-10
- * algorithm and the documented padding rules, then locked here as regression.
- *
- * Moved from tcpdf2-bundle 8.5.1 (BankingUtilsTest): modulo10() is
- * Checksum::mod10Recursive(), breakStringIntoBlocks() is Format::blocks(), and
- * generateESRReferenceNumber() is QrReference::generate().
+ * The Modulo 10 vectors and the print grouping were moved from tcpdf2-bundle 8.5.1
+ * (BankingUtilsTest) unchanged. QB.3 replaced the bundle's generator signature
+ * (customer identification, reference number) by (payload, prefix): the six-digit
+ * customer identification rule stays in the bundle's deprecated BankingUtils.
  */
 final class QrReferenceTest extends TestCase
 {
+    /** Seed of the pseudo-random sweeps, fixed so a failure can be reproduced. */
+    private const SEED = 20261212;
+
+    /** Number of pseudo-random references in each sweep. */
+    private const SWEEP_SIZE = 1000;
+
     /**
      * @return iterable<string, array{string, int}>
      */
@@ -60,118 +67,247 @@ final class QrReferenceTest extends TestCase
         );
     }
 
-    public function testGenerateQrReferenceWithoutCustomerIdentification(): void
+    /**
+     * FR-INV BR-15: payload = document-type digit + invoice number, optionally behind the
+     * account's reference prefix, left-padded with zeros to 26 digits, plus the check digit.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function specExampleProvider(): iterable
     {
-        $result = QrReference::generate(null, '3139471430009017');
-
-        $this->assertSame('000000000031394714300090175', $result);
-        $this->assertSame(27, strlen($result));
+        yield 'FR-INV BR-15, no prefix' => ['12026000042', '', '000000000000000120260000428'];
+        yield 'FR-INV BR-15, prefix 123456' => ['12026000042', '123456', '000000000123456120260000422'];
+        yield 'IG 2.3 example, 26 digits' => ['21000000000313947143000901', '', '210000000003139471430009017'];
+        yield 'moved from tcpdf2-bundle 8.5.1' => ['3139471430009017', '', '000000000031394714300090175'];
     }
 
-    public function testGenerateQrReferenceWithCustomerIdentification(): void
+    #[DataProvider('specExampleProvider')]
+    public function testSpecExamplesAreGenerated(string $payload, string $prefix, string $expected): void
     {
-        $result = QrReference::generate('123456', '12345');
-
-        $this->assertSame('123456000000000000000123456', $result);
-        $this->assertSame(27, strlen($result));
-    }
-
-    public function testGenerateQrReferenceEmptyReference(): void
-    {
-        $result = QrReference::generate(null, '');
-
-        $this->assertSame('000000000000000000000000000', $result);
-        $this->assertSame(27, strlen($result));
-    }
-
-    public function testGenerateQrReferenceRejectsTooLongCustomerIdentification(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        QrReference::generate('1234567', '12345');
-    }
-
-    public function testGenerateQrReferenceRejectsTooShortCustomerIdentification(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        QrReference::generate('12345', '12345');
-    }
-
-    public function testGenerateQrReferenceRejectsOversizeReferenceWithoutCustomer(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        // 27 digits > 26
-        QrReference::generate(null, '123456789012345678901234567');
-    }
-
-    public function testGenerateQrReferenceRejectsOversizeReferenceWithCustomer(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        // 21 digits > (26 - 6)
-        QrReference::generate('123456', '123456789012345678901');
+        $this->assertSame($expected, QrReference::generate($payload, $prefix));
+        $this->assertTrue(QrReference::isValid($expected));
     }
 
     /**
-     * A QR reference consists of digits only (Implementation Guidelines 2.3, 4.2.2,
-     * element Ref), and the modulo 10 check digit is only defined for digits. A non-digit
-     * used to be read as 0 - '12a4' got a check digit, and generateESRReferenceNumber(null,
-     * 'ABC') returned "00000000000000000000000ABC0".
-     *
-     * Swept: every non-digit below, at every position of a valid input, for each of the
-     * three inputs. The trailing newline matters - "$" in a regular expression also
-     * matches before one.
+     * The example QR reference of the IG is valid, in its encoded and its printed form.
      */
-    public function testNonDigitsAreRejectedAtEveryPosition(): void
+    public function testIgExampleIsValid(): void
     {
-        $inputs = [
-            'reference number' => [static fn (string $value): string => QrReference::generate(null, $value), '3139471430009017', 'reference number must contain digits only'],
-            'customer identification' => [static fn (string $value): string => QrReference::generate($value, '12345'), '12345', 'banking customer identification must contain digits only'],
-            'modulo 10 input' => [Checksum::mod10Recursive(...), '3139471430009017', 'modulo 10 check digit is only defined for digits'],
-        ];
+        $this->assertTrue(QrReference::isValid('210000000003139471430009017'));
+        $this->assertTrue(QrReference::isValid('21 00000 00003 13947 14300 09017'));
+    }
 
-        foreach ($inputs as $name => [$call, $valid, $message]) {
-            foreach (['a', 'Z', ' ', '-', '.', '/', '+', "\n", "\t", 'é', "\u{0663}", "\0"] as $char) {
-                // the customer identification has to stay six characters long, or the length
-                // check would answer first
-                $positions = 'customer identification' === $name ? range(0, 5) : range(0, \strlen($valid));
+    /**
+     * FR-MDM BR-3 allows a reference prefix of up to 15 digits; with the 11-digit payload of
+     * FR-INV BR-15 that is the 26 digits of IG 2.3, 4.2.2, element Ref. Swept over every
+     * split of 26 digits (accepted) and of 27 digits (rejected) between prefix and payload.
+     */
+    public function testPrefixAndPayloadMayFillExactly26Digits(): void
+    {
+        $reference = QrReference::generate('12026000042', '123456789012345');
+        $this->assertSame('12345678901234512026000042', substr($reference, 0, 26));
+        $this->assertTrue(QrReference::isValid($reference));
 
-                foreach ($positions as $i) {
-                    $value = 'customer identification' === $name
-                        ? substr($valid.'0', 0, $i).$char.substr($valid.'0', $i + 1)
-                        : substr($valid, 0, $i).$char.substr($valid, $i);
+        try {
+            QrReference::generate('12026000042', '1234567890123456');
+            $this->fail('a 16-digit prefix with an 11-digit payload was accepted');
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            $this->assertSame('QR reference prefix and payload must not exceed 26 digits, got 27', $invalidArgumentException->getMessage());
+        }
 
-                    try {
-                        $call($value);
-                        $this->fail(sprintf('%s %s was accepted', $name, json_encode($value)));
-                    } catch (InvalidArgumentException $e) {
-                        $this->assertStringContainsString($message, $e->getMessage(), $name.' '.json_encode($value));
-                    }
-                }
+        $digits26 = '12345678901234567890123456';
+        $digits27 = $digits26.'7';
+
+        for ($split = 0; $split <= 26; ++$split) {
+            $reference = QrReference::generate(substr($digits26, $split), substr($digits26, 0, $split));
+            $this->assertSame($digits26.Checksum::mod10Recursive($digits26), $reference, 'split '.$split);
+        }
+
+        for ($split = 0; $split <= 27; ++$split) {
+            try {
+                QrReference::generate(substr($digits27, $split), substr($digits27, 0, $split));
+                $this->fail('27 digits were accepted, split '.$split);
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('must not exceed 26 digits', $e->getMessage());
             }
         }
     }
 
     /**
-     * Digits stay accepted, the empty reference number included (it is padded with zeros).
+     * A QR reference must not consist of zeros only (IG 2.3, 2.12). Swept over every count
+     * of zeros from 0 to 26, split at every position between prefix and payload.
      */
-    public function testDigitsAreAccepted(): void
+    public function testZerosOnlyAreRejected(): void
     {
-        // an empty customer identification is digits-only too - the length check answers
-        try {
-            QrReference::generate('', '12345');
-            $this->fail('an empty banking customer identification was accepted');
-        } catch (InvalidArgumentException $invalidArgumentException) {
-            $this->assertSame('banking customer identification has wrong size; < 6', $invalidArgumentException->getMessage());
+        for ($length = 0; $length <= 26; ++$length) {
+            $zeros = str_repeat('0', $length);
+
+            for ($split = 0; $split <= $length; ++$split) {
+                try {
+                    QrReference::generate(substr($zeros, $split), substr($zeros, 0, $split));
+                    $this->fail(sprintf('%d zeros (prefix %d) were accepted', $length, $split));
+                } catch (InvalidArgumentException $e) {
+                    $this->assertSame('QR reference must not consist of zeros only', $e->getMessage());
+                }
+            }
         }
 
-        $this->assertSame('000000000000000000000000000', QrReference::generate(null, ''));
-        $this->assertSame(0, Checksum::mod10Recursive(''));
+        // 27 zeros carry the correct check digit 0 - only the zeros rule rejects them
+        $this->assertSame(0, Checksum::mod10Recursive(str_repeat('0', 26)));
+        $this->assertFalse(QrReference::isValid(str_repeat('0', 27)));
 
-        $reference = QrReference::generate('123456', '0123456789');
-        $this->assertSame(27, \strlen($reference));
-        $this->assertSame((string) Checksum::mod10Recursive(substr($reference, 0, 26)), $reference[26]);
+        // a single non-zero digit anywhere is enough
+        $this->assertSame('000000000000000000000000011', QrReference::generate('1'));
+        $this->assertSame('000000000000000000000000011', QrReference::generate('', '1'));
+    }
+
+    /**
+     * A QR reference is numeric (IG 2.3, 4.2.2, element Ref), a reference prefix digits only
+     * (FR-MDM BR-3). Swept over all 256 bytes and some multi-byte characters, in prefix and
+     * payload, at every position of a valid input: exactly the ASCII digits are accepted.
+     * The trailing newline matters - "$" in a regular expression also matches before one.
+     */
+    public function testOnlyDigitsAreAcceptedInPrefixAndPayload(): void
+    {
+        $chars = array_map(chr(...), range(0, 255));
+        $chars[] = 'é';
+        $chars[] = "\u{0663}";
+        $chars[] = "\u{FF11}";
+
+        $valid = '1234567890123';
+        $rejected = 0;
+
+        foreach (['payload', 'prefix'] as $part) {
+            foreach ($chars as $char) {
+                for ($i = 0; $i <= \strlen($valid); ++$i) {
+                    $value = substr($valid, 0, $i).$char.substr($valid, $i);
+
+                    try {
+                        $reference = 'payload' === $part ? QrReference::generate($value) : QrReference::generate('1', $value);
+                        $this->assertTrue(1 === preg_match('/^[0-9]$/D', $char), sprintf('%s %s was accepted', $part, json_encode($value)));
+                        $this->assertTrue(QrReference::isValid($reference));
+                    } catch (InvalidArgumentException $e) {
+                        $this->assertFalse(1 === preg_match('/^[0-9]$/D', $char), sprintf('%s %s was rejected', $part, json_encode($value)));
+                        $this->assertSame(sprintf('QR reference %s must contain digits only', $part), $e->getMessage());
+                        ++$rejected;
+                    }
+                }
+            }
+        }
+
+        // (256 - 10 + 3) characters, 14 positions, two parts
+        $this->assertSame(249 * 14 * 2, $rejected);
+    }
+
+    /**
+     * Round trip: 1 000 pseudo-random prefix/payload pairs (seeded), each generated reference
+     * is valid, 27 digits long, and its first 26 digits are prefix and payload left-padded
+     * with zeros (FR-INV BR-15).
+     */
+    public function testGeneratedReferencesAreValid(): void
+    {
+        foreach ($this->randomReferences() as [$prefix, $payload, $reference]) {
+            $this->assertSame(27, \strlen($reference));
+            $this->assertSame(str_pad($prefix.$payload, 26, '0', \STR_PAD_LEFT), substr($reference, 0, 26));
+            $this->assertTrue(QrReference::isValid($reference), $reference);
+        }
+    }
+
+    /**
+     * Single-error sweep: for each of 1 000 generated references, every substitution of
+     * one digit by another, at each of the 27 positions, is detected by the recursive
+     * Modulo 10 check digit (IG 2.3, 4.2.2, element Ref) - 243 000 altered references.
+     */
+    public function testEverySingleDigitSubstitutionIsDetected(): void
+    {
+        $checked = 0;
+
+        foreach ($this->randomReferences() as [, , $reference]) {
+            for ($position = 0; $position < 27; ++$position) {
+                foreach (range(0, 9) as $digit) {
+                    if ((string) $digit === $reference[$position]) {
+                        continue;
+                    }
+
+                    $altered = substr_replace($reference, (string) $digit, $position, 1);
+                    $this->assertFalse(QrReference::isValid($altered), sprintf('%s (from %s) was accepted', $altered, $reference));
+                    ++$checked;
+                }
+            }
+        }
+
+        $this->assertSame(self::SWEEP_SIZE * 27 * 9, $checked);
+    }
+
+    /**
+     * Whitespace is removed before validation - a reference copied from a printed bill is
+     * grouped (IG 2.3, 3.5.4) - and normalize() returns the encoded form.
+     */
+    public function testWhitespaceIsIgnored(): void
+    {
+        $this->assertSame('210000000003139471430009017', QrReference::normalize(" 21 00000\t00003 13947\n14300 09017 "));
+        $this->assertTrue(QrReference::isValid(" 21 00000\t00003 13947\n14300 09017 "));
+        $this->assertSame('', QrReference::normalize(" \t\n"));
+    }
+
+    /**
+     * Negative cases of isValid(): the empty string, one digit too few or too many, a
+     * letter, a Creditor Reference, a wrong check digit.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidProvider(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'whitespace only' => ['   '];
+        yield '26 digits' => ['21000000000313947143000901'];
+        yield '28 digits' => ['2100000000031394714300090170'];
+        yield 'letter' => ['21000000000313947143000901A'];
+        yield 'trailing newline' => ["210000000003139471430009017\n0"];
+        yield 'creditor reference' => ['RF3712026000042'];
+        yield 'wrong check digit' => ['210000000003139471430009018'];
+        yield 'zeros only' => ['000000000000000000000000000'];
+        yield 'non-ASCII digit' => ["21000000000313947143000901\u{0667}"];
+    }
+
+    #[DataProvider('invalidProvider')]
+    public function testInvalidReferencesAreRejected(string $reference): void
+    {
+        $this->assertFalse(QrReference::isValid($reference));
+    }
+
+    /**
+     * 1 000 pseudo-random references, the same in every run: a prefix of 0-15 digits and a
+     * payload filling up to 26 digits in all.
+     *
+     * @return list<array{string, string, string}>
+     */
+    private function randomReferences(): array
+    {
+        $random = new Randomizer(new Mt19937(self::SEED));
+        $references = [];
+
+        while (\count($references) < self::SWEEP_SIZE) {
+            $prefix = $this->randomDigits($random, $random->getInt(0, 15));
+            $payload = $this->randomDigits($random, $random->getInt(1, 26 - \strlen($prefix)));
+
+            if ('' === trim($prefix.$payload, '0')) {
+                continue;
+            }
+
+            $references[] = [$prefix, $payload, QrReference::generate($payload, $prefix)];
+        }
+
+        return $references;
+    }
+
+    private function randomDigits(Randomizer $random, int $length): string
+    {
+        $digits = '';
+        for ($i = 0; $i < $length; ++$i) {
+            $digits .= (string) $random->getInt(0, 9);
+        }
+
+        return $digits;
     }
 }

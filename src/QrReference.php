@@ -8,78 +8,105 @@ use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 
 /**
  * The QR reference (QRR): 27 digits, the last one a Modulo 10 recursive check digit
- * (Implementation Guidelines 2.3, 4.2.2, element `Ref`).
+ * (Implementation Guidelines 2.3, 4.2.2, element `Ref`; 2.12).
  */
 final class QrReference
 {
-    /** Length of a QR reference, check digit included. */
+    /** Length of a QR reference, check digit included (IG 2.3, 4.2.2, element `Ref`). */
     public const LENGTH = 27;
 
-    /** Length of the part the check digit is computed over. */
+    /** Length of the part the check digit is computed over (IG 2.3, 4.2.2, element `Ref`). */
     private const PAYLOAD_LENGTH = 26;
-
-    /** Length of a banking customer identification. */
-    private const CUSTOMER_IDENTIFICATION_LENGTH = 6;
 
     private function __construct()
     {
     }
 
     /**
-     * Build a QR reference: the optional banking customer identification, the reference
-     * number padded with zeros to 26 digits in all, and the check digit.
+     * Build a QR reference from its payload and an optional prefix.
      *
-     * The result has 27 digits (Implementation Guidelines 2.3, 4.2.2, element `Ref`); the
-     * 32-digit form of the former orange inpayment slip is no longer produced.
+     * The prefix - the reference prefix a bank may require for the account (FR-MDM BR-3) -
+     * and the payload are joined, padded on the left with zeros to 26 digits, and followed
+     * by the Modulo 10 recursive check digit (FR-INV BR-15; IG 2.3, 4.2.2, element `Ref`):
+     * payload `12026000042` gives `000000000000000120260000428`, with prefix `123456`
+     * `000000000123456120260000422`.
      *
-     * @param string|null $bankingCustomerIdentification exactly 6 digits, or null
-     * @param string      $referenceNumber               up to 26 digits, or 20 with a customer identification
+     * The former rule of exactly six digits of banking customer identification is not part
+     * of this library; it stays with the deprecated `BankingUtils` of `tcpdf2-bundle`.
      *
-     * @throws InvalidArgumentException if an input contains anything but the digits 0-9,
-     *                                  or has the wrong length
+     * @param string $payload digits only
+     * @param string $prefix  digits only; prefix and payload together at most 26 digits
+     *
+     * @throws InvalidArgumentException if prefix or payload contains anything but the digits
+     *                                  0-9, if they are longer than 26 digits together, or
+     *                                  if the reference would consist of zeros only
      */
-    public static function generate(?string $bankingCustomerIdentification, string $referenceNumber): string
+    public static function generate(string $payload, string $prefix = ''): string
     {
-        // a QR reference is digits only (Implementation Guidelines 2.3, 4.2.2, element Ref)
-        if (null !== $bankingCustomerIdentification && !Checksum::isDigits($bankingCustomerIdentification)) {
-            throw new InvalidArgumentException('banking customer identification must contain digits only');
+        // a QR reference is numeric (IG 2.3, 4.2.2, element Ref; FR-MDM BR-3: the prefix is digits only)
+        if (!Checksum::isDigits($prefix)) {
+            throw new InvalidArgumentException('QR reference prefix must contain digits only');
         }
 
-        if (!Checksum::isDigits($referenceNumber)) {
-            throw new InvalidArgumentException('reference number must contain digits only');
+        if (!Checksum::isDigits($payload)) {
+            throw new InvalidArgumentException('QR reference payload must contain digits only');
         }
 
-        if (null !== $bankingCustomerIdentification) {
-            if (strlen($bankingCustomerIdentification) > self::CUSTOMER_IDENTIFICATION_LENGTH) {
-                throw new InvalidArgumentException('banking customer identification has wrong size; > 6');
-            }
+        $number = $prefix.$payload;
 
-            if (strlen($bankingCustomerIdentification) < self::CUSTOMER_IDENTIFICATION_LENGTH) {
-                throw new InvalidArgumentException('banking customer identification has wrong size; < 6');
-            }
-
-            if (strlen($referenceNumber) > (self::PAYLOAD_LENGTH - strlen($bankingCustomerIdentification))) {
-                throw new InvalidArgumentException('reference number has wrong size; > 26 - 6');
-            }
-        } elseif (strlen($referenceNumber) > self::PAYLOAD_LENGTH) {
-            throw new InvalidArgumentException('reference number has wrong size; > 26');
+        // 26 digits before the check digit (IG 2.3, 4.2.2, element Ref; FR-INV BR-15)
+        if (strlen($number) > self::PAYLOAD_LENGTH) {
+            throw new InvalidArgumentException(sprintf('QR reference prefix and payload must not exceed %d digits, got %d', self::PAYLOAD_LENGTH, strlen($number)));
         }
 
-        if (null !== $bankingCustomerIdentification) {
-            // get reference number and fill with zeros
-            $completeReferenceNumber = str_pad($referenceNumber, self::PAYLOAD_LENGTH - strlen($bankingCustomerIdentification), '0', \STR_PAD_LEFT);
-
-            // prepend customer identification code
-            // 26 =                    6                                26-6=20
-            $completeReferenceNumber = $bankingCustomerIdentification.$completeReferenceNumber;
-        } else {
-            $completeReferenceNumber = str_pad($referenceNumber, self::PAYLOAD_LENGTH, '0', \STR_PAD_LEFT);
+        // a QR reference must not consist of zeros only (IG 2.3, 2.12)
+        if (self::isZero($number)) {
+            throw new InvalidArgumentException('QR reference must not consist of zeros only');
         }
 
-        // add check digit          +1
-        $completeReferenceNumber .= Checksum::mod10Recursive($completeReferenceNumber);
+        // left-padded to 26 digits, then the Modulo 10 recursive check digit as the 27th (FR-INV BR-15)
+        $number = str_pad($number, self::PAYLOAD_LENGTH, '0', \STR_PAD_LEFT);
 
-        //     27
-        return $completeReferenceNumber;
+        return $number.Checksum::mod10Recursive($number);
+    }
+
+    /**
+     * Whether the reference is a valid QR reference: after removing whitespace
+     * ({@see normalize()}), 27 digits whose last one is the Modulo 10 recursive check digit of
+     * the first 26 (IG 2.3, 4.2.2, element `Ref`), and not zeros only (IG 2.3, 2.12).
+     */
+    public static function isValid(string $reference): bool
+    {
+        $reference = self::normalize($reference);
+
+        // 27 numeric characters (IG 2.3, 4.2.2, element Ref)
+        if (1 !== preg_match('/^[0-9]{27}$/D', $reference)) {
+            return false;
+        }
+
+        // not zeros only (IG 2.3, 2.12) - "000...0" would otherwise pass, its check digit is 0
+        if (self::isZero($reference)) {
+            return false;
+        }
+
+        // the 27th digit is the Modulo 10 recursive check digit (IG 2.3, 4.2.2, element Ref)
+        return (string) Checksum::mod10Recursive(substr($reference, 0, self::PAYLOAD_LENGTH)) === $reference[self::PAYLOAD_LENGTH];
+    }
+
+    /**
+     * The reference without any whitespace, as it is encoded (IG 2.3, 4.2.2, element `Ref`):
+     * a reference copied from a printed bill is grouped in blocks of five (IG 2.3, 3.5.4).
+     */
+    public static function normalize(string $reference): string
+    {
+        return ReferenceType::normalize($reference);
+    }
+
+    /**
+     * Whether a digit string consists of zeros only.
+     */
+    private static function isZero(string $digits): bool
+    {
+        return '' === trim($digits, '0');
     }
 }
