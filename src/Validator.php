@@ -183,6 +183,45 @@ final class Validator
     }
 
     /**
+     * The hints about a bill that the IG allows but whose data may not all reach the
+     * creditor ({@see Notice}) - never breaches, so the strict mode ignores them; the
+     * application's UI decides whether to show them.
+     *
+     * Only bills in EUR get hints, as the IG 2.4 notes only for EUR that elements "will
+     * not be forwarded" or that their transfer "is not guaranteed" once EUR is settled as
+     * SEPA Credit Transfer (by November 2027 at the latest):
+     *
+     * - "debtor", `eur_debtor_address`: a debtor with an address (street, building number,
+     *   postal code, town, or a free-form line of type K) - IG 2.4, 4.2.2 `UltmtDbtr`,
+     *   5.1.4;
+     * - "message", `eur_message_with_reference`: a message next to a structured reference
+     *   (QRR or SCOR) - IG 2.4, 4.2.2 `Ustrd`, 4.3.3.
+     *
+     * Values are checked as given, like {@see bill()} does.
+     *
+     * @return list<Notice>
+     */
+    public static function notices(Party $debtor, ?string $reference, ?string $subject, string $currency = Payload::CURRENCY): array
+    {
+        if ('EUR' !== $currency) {
+            return [];
+        }
+
+        $notices = [];
+
+        $address = [$debtor->street, $debtor->buildingNumber, $debtor->postalCode, $debtor->city, $debtor->addressLine1, $debtor->addressLine2];
+        if ([] !== array_filter($address, static fn (string $value): bool => '' !== $value)) {
+            $notices[] = new Notice('debtor', Notice::EUR_DEBTOR_ADDRESS, "The address of the ultimate debtor will not be forwarded to the creditor's bank for payments in EUR (SEPA Credit Transfer by November 2027 at the latest).", 'IG 2.4, 4.2.2 UltmtDbtr; 5.1.4');
+        }
+
+        if (ReferenceType::detect($reference)->hasReference() && '' !== ($subject ?? '')) {
+            $notices[] = new Notice('message', Notice::EUR_MESSAGE_WITH_REFERENCE, 'A message next to a structured reference is not always transferred to the creditor for payments in EUR (SEPA Credit Transfer by November 2027 at the latest).', 'IG 2.4, 4.2.2 Ustrd; 4.3.3');
+        }
+
+        return $notices;
+    }
+
+    /**
      * IG 2.3, 4.2.2, element `Amt`: "The amount must be between CHF/EUR 0.01 and
      * 999,999,999.99"; an empty element is an open amount. Zero is a breach in the
      * strict mode - null is the open amount.
