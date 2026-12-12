@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Iban`: the QR-bill account. `Iban::fromString()` removes whitespace, upper-cases
+  and accepts only CH and LI IBANs of 21 characters (IG 2.3, 4.2.2, `IBAN`) with
+  two check digits, a five-digit IID and a 12-character account number
+  (ISO 13616) whose check digits are 02-98 and leave the remainder 1 modulo 97
+  (FR-MDM FR-9a); `Iban::isValid()` for form validation; `toString()`, `format()`
+  (groups of four) and `isQrIban()` (IID 30000-31999, FR-MDM FR-9b). The modulo 97
+  is the shared `Checksum::mod97()`.
+- `AccountRule::check(Iban, ReferenceType): ?Violation`: QRR needs a QR-IBAN, SCOR
+  and NON a plain IBAN (IG 2.3, 4.2.2, `Tp`; 2.12.2; FR-MDM BR-3, FR-9b).
+- `Violation` (`field`, `code`, `detail`): one breach of a rule, reported instead of
+  thrown; the account rule reports field and code `account`.
+- `ReferenceType::requiresQrIban()`. `QrBill::create()` stays lenient: it still
+  picks the QR-IBAN or the IBAN by reference type and checks neither.
 - `CreditorReference` (ISO 11649): `generate()` from a payload of 1-21 characters
   A-Z/0-9 (upper-cased) with the ISO 7064 MOD 97-10 check digits, `isValid()`
   (whitespace and case ignored, 5-25 characters, check digits 02-98, remainder 1),
@@ -17,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only) and `QrReference::normalize()` (whitespace removed): a finished reference can
   now be checked instead of taken on trust.
 - `Checksum::mod97()` (internal): the string modulo 97 of ISO 7064 MOD 97-10,
-  without bcmath, for the Creditor Reference and later the IBAN.
+  without bcmath, for the Creditor Reference and the IBAN.
 - Core moved from tcpdf2-bundle 8.5.1: the SPC payload, the bill with its print
   forms, the parties, the reference type and the QR reference generator, under new
   names (`EsrMode` → `AddressType`, `EsrParty` → `Party`, `EsrBill` → `QrBill`,
