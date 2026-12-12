@@ -1,7 +1,8 @@
 jonasarts swiss-qr-bill
 =======================
 
-The library is pre-1.0; the API below may still change until 1.0.0.
+The public API below is stable from 1.0.0 on (SemVer). Installation, examples and scope:
+[README](../README.md); from the internal classes of `tcpdf2-bundle`: [UPGRADE](../UPGRADE.md).
 
 Classes
 -------
@@ -200,8 +201,20 @@ foreach (Validator::notices($debtor, $reference, $subject, 'EUR') as $notice) {
 
 The IG 2.4 changes and what they mean here: [IG 2.4 delta](ig-2.4-delta.md).
 
+Verification
+------------
+
+* The example bills of IG 2.3 and 2.4, Annex A, are rebuilt in strict mode and compared
+  byte for byte (`tests/Unit/SixSamplesTest.php`, sources in
+  `tests/fixtures/six-samples/README.md`). The Creditor Reference of example 4 has wrong
+  check digits in both IG versions; the strict mode rejects it.
+* A differential test compares the strict payload with sprain/swiss-qr-bill (dev only)
+  over a matrix of bills in CHF and EUR. Every difference and its IG citation:
+  [Differences to sprain](differences-to-sprain.md).
+
 Development
 -----------
 
 * [Contributing](../CONTRIBUTING.md)
+* [Upgrade](../UPGRADE.md)
 * [Change log](../CHANGELOG.md)

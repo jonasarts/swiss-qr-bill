@@ -11,6 +11,8 @@ in the Composer dist.
 
 - PHP 8.2+ with the `ctype` and `mbstring` extensions. PHPUnit therefore also
   allows 11, the newest on PHP 8.2
+- For the tests also `bcmath` and `dom`: the differential test runs
+  `sprain/swiss-qr-bill` (dev only), which needs them
 - Composer 2
 
 No external services are needed for the test suite.
@@ -40,14 +42,20 @@ commits that fail `cs-check`, `rector-check` or `phpstan`. Always run
   `config.sort-packages: true`. `require` lists exactly `php`, `ext-ctype` and
   `ext-mbstring` — `tests/Unit/PackageContractTest.php` fails on anything else.
   Dev tooling: PHPUnit `^11.0 || ^12.0 || ^13.0` (see Requirements),
-  php-cs-fixer `^3.95`, phpstan `^2.0`, rector `^2.0`, composer-normalize.
+  php-cs-fixer `^3.95`, phpstan `^2.0`, rector `^2.0`, composer-normalize;
+  `sprain/swiss-qr-bill` `^5.5` for the differential test, with raised floors for
+  `endroid/qr-code`, `symfony/intl` and `symfony/translation-contracts` - their
+  older releases trigger PHP 8.4 deprecations under `--prefer-lowest`, which
+  `failOnDeprecation` turns red. Never copy code from sprain.
   Field order/format is owned by `composer normalize`; the package must pass
   `composer validate --strict` and `composer normalize --dry-run`.
 - **Layout**: library code in `src/` (`jonasarts\SwissQrBill\`), tests in
   `tests/` (lowercase, `jonasarts\SwissQrBill\Tests\`); PHPUnit config
   `phpunit.dist.xml` with the single suite `unit` (`tests/Unit`).
   `phpunit.dist.xml` sets `failOnWarning`, `failOnDeprecation` and `failOnRisky`
-  — and no `ignoreIndirectDeprecations`.
+  — and no `ignoreIndirectDeprecations`. The differential test lives in
+  `tests/Unit/Differential` (group `differential`); every difference to sprain
+  it asserts is described in `docs/differences-to-sprain.md`.
 - **PHPStan** runs at level `max` over `src/` and `tests/`, without a baseline.
 - **Scripts**: `cs`, `cs-check`, `rector`, `rector-check`, `phpstan`,
   `test` (= `phpunit --testsuite unit`), `fix`, `check` and `hooks`.

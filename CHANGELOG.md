@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Differential test against sprain/swiss-qr-bill 5.5 (QB.6):
+  `tests/Unit/Differential/PayloadDifferentialTest.php`, PHPUnit group `differential`,
+  part of `composer test`. 84 bills in strict mode: 50 that both libraries build (CHF
+  with QRR, SCOR and NON, open amount, 0.01 and 999 999 999.99, with and without
+  debtor, empty and 140-character message, addresses with and without street and
+  building number, umlauts and Latin Extended-A; EUR with SCOR and NON, with and
+  without debtor and message) and 34 that the strict mode rejects, each recording what
+  sprain does. The payloads are compared after normalising the line separator only.
+  The 11 deliberate differences (D1-D11) are documented with their IG citations in
+  `docs/differences-to-sprain.md`; a test keeps that document and the matrix in step.
+- The example bills of IG 2.3 and 2.4, Annex A (Tables 17-22), transcribed into
+  `tests/fixtures/six-samples/` with source and date, and rebuilt in strict mode
+  byte for byte (examples 1, 3, 5, 6; example 2 up to the trailer, as billing
+  information and alternative procedures are out of scope). The Creditor Reference
+  of example 4, `RF720191230100405JSH0438`, has wrong check digits in both IG
+  versions: the strict mode rejects it, and every other element matches.
+- `UPGRADE.md` for code that used the internal classes of `tcpdf2-bundle` 8.5.1.
+- README: installation, a strict example (invoicing application, CHF and EUR), a
+  lenient example (legacy PDF bundle), the violation codes, the normative basis
+  (IG 2.3, IG 2.4 delta) and the scope.
+
+### Changed
+
+- The public API is stable from 1.0.0 on (SemVer). Lenient mode, `Party::truncated()`
+  and address type K stay deprecated and are removed in 2.0.
+- Development only, the runtime requirements are unchanged (`php`, `ext-ctype`,
+  `ext-mbstring`): `require-dev` adds `sprain/swiss-qr-bill` `^5.5` and raises the
+  lowest versions of three of its dependencies, `endroid/qr-code` `^6.0`,
+  `symfony/intl` `^6.4.3 || ^7.0 || ^8.0` and `symfony/translation-contracts`
+  `^3.5`. Older ones trigger PHP 8.4 deprecations in the lowest-dependency CI jobs.
+  CI installs `bcmath` and `dom` for sprain.
+
 ## [0.3.0] - 2026-12-12
 
 ### Changed
