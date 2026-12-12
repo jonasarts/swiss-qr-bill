@@ -94,6 +94,9 @@ final readonly class Party
      * The values are taken as-is; a missing one becomes the empty string. The country code
      * is checked and upper-cased by {@see CountryCode}.
      *
+     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT with {@see structured()}.
+     *             Every call raises a silenced E_USER_DEPRECATED.
+     *
      * @throws InvalidArgumentException if the country code is not two letters
      */
     public static function combined(
@@ -102,6 +105,8 @@ final readonly class Party
         ?string $addressLine2 = null,
         string $countryCode = 'CH',
     ): self {
+        Deprecation::trigger(Deprecation::COMBINED_ADDRESS);
+
         return new self(
             name: $name,
             addressLine1: $addressLine1 ?? '',
@@ -119,6 +124,11 @@ final readonly class Party
      *
      * The country code is taken as-is, as `tcpdf2-bundle` 8.5.1 did here; check it with
      * {@see CountryCode} first.
+     *
+     * Lenient mode only: the strict mode never cuts a value but reports it as `too_long`.
+     *
+     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT. Every call raises a
+     *             silenced E_USER_DEPRECATED.
      */
     public static function truncated(
         string $name,
@@ -130,6 +140,8 @@ final readonly class Party
         ?string $city,
         string $countryCode,
     ): self {
+        Deprecation::trigger(Deprecation::TRUNCATED_PARTY);
+
         return new self(
             self::clip(trim($name), self::MAX_NAME),
             self::clip($addressLine1 ?? '', self::MAX_ADDRESS_LINE),
@@ -140,6 +152,26 @@ final readonly class Party
             self::clip($city ?? '', self::MAX_CITY),
             $countryCode,
         );
+    }
+
+    /**
+     * Whether the party carries no data at all: no name and no address line of either
+     * address type. The country code is not counted, as the constructor defaults it to
+     * "CH".
+     *
+     * An empty debtor is "no debtor": the ultimate debtor is an optional data group
+     * (IG 2.3, 4.2.2, `UltmtDbtr`), so the strict mode checks only a debtor that is not
+     * empty and writes the group of an empty one as empty lines (4.1.5).
+     */
+    public function isEmpty(): bool
+    {
+        foreach ([$this->name, $this->addressLine1, $this->addressLine2, $this->street, $this->buildingNumber, $this->postalCode, $this->city] as $value) {
+            if ('' !== $value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

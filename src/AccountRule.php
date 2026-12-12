@@ -20,7 +20,7 @@ final class AccountRule
     public const FIELD = 'account';
 
     /** The stable code of a breach of this rule. */
-    public const CODE = 'account';
+    public const CODE = Violation::ACCOUNT;
 
     private function __construct()
     {

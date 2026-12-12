@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Exception\InvalidQrBill;
 use jonasarts\SwissQrBill\Exception\SwissQrBillException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -30,6 +31,18 @@ final class ExceptionContractTest extends TestCase
 
         $this->assertTrue($exception->implementsInterface(SwissQrBillException::class));
         $this->assertTrue($exception->isSubclassOf(\InvalidArgumentException::class));
+    }
+
+    /**
+     * The strict mode's rejection is caught the same ways (QB.5).
+     */
+    public function testInvalidQrBillImplementsTheBaseInterface(): void
+    {
+        $exception = new ReflectionClass(InvalidQrBill::class);
+
+        $this->assertTrue($exception->implementsInterface(SwissQrBillException::class));
+        $this->assertTrue($exception->isSubclassOf(\InvalidArgumentException::class));
+        $this->assertTrue($exception->isFinal());
     }
 
     /**

@@ -44,6 +44,12 @@ final class Payload
     private const ULTIMATE_CREDITOR_LINES = 7;
 
     /**
+     * Lines of one party: the address type, then name, four address lines and country
+     * (Implementation Guidelines 2.3, 4.2.2, `AdrTp` to `Ctry`).
+     */
+    private const PARTY_LINES = 7;
+
+    /**
      * Blank lines closing the payload after the "EPD" trailer: the billing information
      * and the two alternative procedures (Implementation Guidelines 2.3, 4.2.2,
      * `StrdBkgInf`, `AltPmt`), which the library does not fill.
@@ -55,6 +61,14 @@ final class Payload
     }
 
     /**
+     * The payload as `tcpdf2-bundle` 8.5.1 wrote it: values as given, the debtor's address
+     * type and country written even for an unnamed debtor. Nothing but the amount and the
+     * currency is checked - use {@see QrBill::create()} in {@see Mode::STRICT} for a
+     * payload the strict checks have passed.
+     *
+     * The combined address type K raises a silenced E_USER_DEPRECATED (deprecated since
+     * 1.0, removed in 2.0).
+     *
      * @param int|null $amount in centimes; null or 0 for an open bill
      *
      * @throws InvalidArgumentException if the amount is out of range or the currency is not CHF
@@ -72,6 +86,36 @@ final class Payload
         self::assertAmount($amount);
         self::assertCurrency($currency);
 
+        if (AddressType::COMBINED === $addressType) {
+            Deprecation::trigger(Deprecation::COMBINED_ADDRESS);
+        }
+
+        return self::encode($addressType, $iban, $recipient, $sender, $amount, $reference, $subject, $currency);
+    }
+
+    /**
+     * Write the 34 lines, without any check or deprecation notice - for
+     * {@see QrBill::qrPayload()}, whose bill was checked when it was created.
+     *
+     * A null debtor writes the ultimate debtor's group as seven empty lines: an optional
+     * data group that is not used is not delivered (IG 2.3, 4.2.2, `UltmtDbtr`, its
+     * elements "D"; 4.1.5), whereas an address type or a country alone would mark it as
+     * used without the name it then requires.
+     *
+     * @internal
+     *
+     * @param int|null $amount in centimes; null or 0 for an open bill
+     */
+    public static function encode(
+        AddressType $addressType,
+        string $iban,
+        Party $recipient,
+        ?Party $sender,
+        ?int $amount,
+        ?string $reference,
+        ?string $subject,
+        string $currency,
+    ): string {
         $referenceType = ReferenceType::detect($reference);
 
         $lines = [
@@ -84,8 +128,9 @@ final class Payload
             ...array_fill(0, self::ULTIMATE_CREDITOR_LINES, ''),
             self::amount($amount),
             $currency,
-            $addressType->value,                                    // Debtor address type
-            ...$sender->payloadLines($addressType),
+            ...($sender instanceof Party
+                ? [$addressType->value, ...$sender->payloadLines($addressType)]              // no debtor (4.1.5)
+                : array_fill(0, self::PARTY_LINES, '')),
             $referenceType->value,
             // "The element must not be filled in for the reference type NON"
             // (Implementation Guidelines 2.3, 4.2.2, element Ref)

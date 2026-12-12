@@ -102,12 +102,13 @@ final class QrBillTest extends TestCase
     }
 
     /**
-     * The lenient mode is the default (decision E-QB4) and is kept on the bill.
+     * The lenient mode is still the default (decision E-QB4: deprecated, removed in 2.0)
+     * and is kept on the bill; the strict mode is the only other one (QB.5).
      */
     public function testTheModeDefaultsToLenient(): void
     {
         $this->assertSame(Mode::LENIENT, $this->bill(100)->mode);
-        $this->assertSame([Mode::LENIENT], Mode::cases());
+        $this->assertSame([Mode::LENIENT, Mode::STRICT], Mode::cases());
     }
 
     /**

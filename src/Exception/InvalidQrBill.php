@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace jonasarts\SwissQrBill\Exception;
+
+use InvalidArgumentException;
+use jonasarts\SwissQrBill\Violation;
+
+/**
+ * A QR-bill the strict mode rejects, with every rule it breaks (E-QB4: a list of
+ * violations, no change to the data).
+ *
+ * Thrown by {@see \jonasarts\SwissQrBill\QrBill::create()} in strict mode. It extends the
+ * SPL {@see \InvalidArgumentException}, like the library's other rejections of input.
+ */
+final class InvalidQrBill extends InvalidArgumentException implements SwissQrBillException
+{
+    /**
+     * @param list<Violation> $violations every breach, in the order the checks found them
+     */
+    public function __construct(
+        public readonly array $violations,
+    ) {
+        parent::__construct(sprintf(
+            'The QR-bill breaks %d rule(s): %s',
+            count($violations),
+            implode('; ', array_map(
+                static fn (Violation $violation): string => sprintf('%s [%s] %s', $violation->field, $violation->code, $violation->detail),
+                $violations,
+            )),
+        ));
+    }
+}

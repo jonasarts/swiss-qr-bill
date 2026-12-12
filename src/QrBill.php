@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace jonasarts\SwissQrBill;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Exception\InvalidQrBill;
 
 /**
  * A QR-bill with every value already brought into the form the payload and the printed
  * payment part need: account selected, IBAN and reference grouped into blocks, amount
- * formatted, texts trimmed and cut to length.
+ * formatted - and, in the deprecated lenient mode only, the message trimmed and cut to
+ * length (the strict mode rejects instead, E-QB4).
  *
  * Normalising once, up front, keeps every consumer's renderer free of string handling.
  */
@@ -49,11 +51,24 @@ final readonly class QrBill
     }
 
     /**
-     * @param int|null $amount   in centimes; null or 0 for an open bill
+     * Build a bill in one of two modes (E-QB4).
+     *
+     * {@see Mode::STRICT}: {@see Validator::bill()} checks every argument; any breach
+     * throws {@see InvalidQrBill} with the full list, otherwise the values are taken as
+     * given - only the whitespace of the reference and the IBAN is removed and the IBAN
+     * upper-cased, the forms in which both are encoded (IG 2.3, 4.2.2, `IBAN`, `Ref`). An
+     * empty debtor ({@see Party::isEmpty()}) is encoded as an empty group.
+     *
+     * {@see Mode::LENIENT} (deprecated, the default until 2.0): the behaviour of
+     * `tcpdf2-bundle` 8.5.1 - the message is trimmed and cut to 140 characters, nothing
+     * else is checked but the amount range and the currency.
+     *
+     * @param int|null $amount   in centimes; null for an open bill (lenient also 0)
      * @param string   $currency only "CHF" so far (Implementation Guidelines 2.3, 4.2.2, `Ccy`;
      *                           prerequisite QB, README §7)
      *
-     * @throws InvalidArgumentException if the amount is out of range or the currency is not CHF
+     * @throws InvalidQrBill            in strict mode, if any rule is broken
+     * @throws InvalidArgumentException in lenient mode, if the amount is out of range or the currency is not CHF
      */
     public static function create(
         AddressType $addressType,
@@ -67,6 +82,15 @@ final readonly class QrBill
         Mode $mode = Mode::LENIENT,
         string $currency = Payload::CURRENCY,
     ): self {
+        if (Mode::STRICT === $mode) {
+            return self::strict($addressType, $recipient, $sender, $qrIban, $iban, $amount, $reference, $subject, $currency);
+        }
+
+        Deprecation::trigger(Deprecation::LENIENT_MODE);
+        if (AddressType::COMBINED === $addressType) {
+            Deprecation::trigger(Deprecation::COMBINED_ADDRESS);
+        }
+
         Payload::assertAmount($amount);
         Payload::assertCurrency($currency);
 
@@ -128,15 +152,61 @@ final readonly class QrBill
      */
     public function qrPayload(): string
     {
-        return Payload::build(
+        return Payload::encode(
             $this->addressType,
             $this->iban,
             $this->recipient,
-            $this->sender,
+            // strict: no debtor, no debtor group (IG 2.3, 4.1.5); lenient: as the bundle wrote it
+            Mode::STRICT === $this->mode && $this->sender->isEmpty() ? null : $this->sender,
             $this->amount,
             $this->reference,
             $this->subject,
             $this->currency,
+        );
+    }
+
+    /**
+     * The strict mode (E-QB4): check everything, change nothing.
+     *
+     * @throws InvalidQrBill if any rule is broken
+     */
+    private static function strict(
+        AddressType $addressType,
+        Party $recipient,
+        Party $sender,
+        string $qrIban,
+        string $iban,
+        ?int $amount,
+        ?string $reference,
+        ?string $subject,
+        string $currency,
+    ): self {
+        $violations = Validator::bill($addressType, $recipient, $sender, $qrIban, $iban, $amount, $reference, $subject, $currency);
+        if ([] !== $violations) {
+            throw new InvalidQrBill($violations);
+        }
+
+        $reference = ReferenceType::normalize($reference);
+        $referenceType = ReferenceType::detect($reference);
+        // the account the reference type needs, checked above (IG 2.3, 4.2.2, Tp)
+        $account = Iban::fromString($referenceType->requiresQrIban() ? $qrIban : $iban)->toString();
+
+        return new self(
+            $addressType,
+            $recipient,
+            $sender,
+            $account,
+            implode(' ', str_split($account, 4)),
+            $reference,
+            $referenceType->hasReference()
+                ? Format::blocks($reference, $referenceType->printBlockSize(), $referenceType->printAlignsFromRight())
+                : '',
+            $referenceType,
+            $subject ?? '',
+            $amount,
+            self::printedAmount($amount),
+            $currency,
+            Mode::STRICT,
         );
     }
 

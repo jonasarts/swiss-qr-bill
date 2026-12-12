@@ -24,7 +24,11 @@ enum AddressType: string
      * but no longer conform. Use {@see STRUCTURED} with {@see Party::structured()}.
      *
      * Decision E-QB3 (prerequisite QB, README §6): accepted in the lenient mode only, for
-     * existing data; removal in 2.0.
+     * existing data; the strict mode reports it as `address_type`.
+     *
+     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT (with {@see STRUCTURED}).
+     *             {@see Party::combined()}, {@see QrBill::create()} and
+     *             {@see Payload::build()} raise a silenced E_USER_DEPRECATED for it.
      */
     case COMBINED = 'K';
 }
