@@ -9,8 +9,10 @@ applications.
 
 [![CI](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml)
 
-**Status: pre-1.0.** The repository holds the skeleton and tooling only; the
-public API is not available yet and may change until 1.0.0.
+**Status: pre-1.0.** The payload, print forms and QR reference generator moved
+from `tcpdf2-bundle` 8.5.1 are in place, with the bundle's behaviour (the lenient
+mode). Reference and account validation and the strict mode follow; the public
+API may change until 1.0.0.
 
 Scope
 -----
