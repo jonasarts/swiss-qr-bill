@@ -193,10 +193,18 @@ final class Payload
     }
 
     /**
-     * The amount in francs, or an empty line for an open bill.
+     * The amount in francs with a full stop and two decimals ("1997.00"), or an empty line
+     * for an open bill (Implementation Guidelines 2.3, 4.2.2, element `Amt`).
+     *
+     * Computed in whole centimes: `sprintf('%f')` follows LC_NUMERIC and wrote "1997,00"
+     * under a Swiss, German or French locale.
      */
     private static function amount(?int $amount): string
     {
-        return $amount ? sprintf('%0.2f', $amount / 100) : '';
+        if (null === $amount || 0 === $amount) {
+            return '';
+        }
+
+        return intdiv($amount, 100).'.'.sprintf('%02d', $amount % 100);
     }
 }

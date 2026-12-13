@@ -6,11 +6,14 @@ namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use jonasarts\SwissQrBill\AddressType;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Mode;
 use jonasarts\SwissQrBill\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Throwable;
 
 /**
@@ -81,8 +84,8 @@ final class AmountRangeTest extends TestCase
     }
 
     /**
-     * The maximum is encoded and printed exactly: centimes are divided into francs as a
-     * float, which is exact for every amount the range allows.
+     * The maximum is encoded and printed exactly: both forms are computed in whole
+     * centimes, never through a float.
      */
     public function testTheMaximumAmountIsEncodedAndPrintedExactly(): void
     {
@@ -92,6 +95,39 @@ final class AmountRangeTest extends TestCase
         // printed with the thousands separator, encoded without (see QrBillTest)
         $this->assertSame('999 999 999.99', $bill->amountPrinted);
         $this->assertSame('999999999.99', explode("\n", $bill->qrPayload())[18]);
+    }
+
+    /**
+     * Every amount is encoded as francs, a full stop and two digits of centimes
+     * (Implementation Guidelines 2.3, 4.2.2, Amt), and the encoded amount is the printed
+     * one without its thousands separators (3.5.3) - swept over every amount up to 100.00,
+     * every power-of-ten boundary and a seeded sample of the whole range.
+     */
+    public function testEveryAmountIsEncodedAsThePrintedAmount(): void
+    {
+        $party = new Party(name: 'Robert Schneider AG', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel', countryCode: 'CH');
+        $randomizer = new Randomizer(new Mt19937(20261213));
+
+        $amounts = range(1, 10_000);
+        for ($power = 10; $power <= Payload::MAX_AMOUNT; $power *= 10) {
+            $amounts[] = $power - 1;
+            $amounts[] = $power;
+            $amounts[] = $power + 1;
+        }
+        for ($i = 0; $i < 10_000; ++$i) {
+            $amounts[] = $randomizer->getInt(1, Payload::MAX_AMOUNT);
+        }
+
+        foreach ($amounts as $amount) {
+            // oracle: insert the decimal point into the digits, no arithmetic
+            $digits = str_pad((string) $amount, 3, '0', \STR_PAD_LEFT);
+            $expected = substr($digits, 0, -2).'.'.substr($digits, -2);
+
+            $bill = QrBill::create(AddressType::STRUCTURED, $party, $party, 'CH4431999123000889012', 'CH5800791123000889012', $amount, null, null, Mode::STRICT);
+
+            $this->assertSame($expected, explode("\n", $bill->qrPayload())[18], (string) $amount);
+            $this->assertSame($expected, str_replace(' ', '', $bill->amountPrinted), (string) $amount);
+        }
     }
 
     /**

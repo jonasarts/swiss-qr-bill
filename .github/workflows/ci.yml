@@ -84,5 +84,10 @@ jobs:
             composer update --prefer-dist --no-progress
           fi
 
+      - name: Locale with a decimal comma
+        # LocaleIndependenceTest checks the payload under such a locale; in CI it fails
+        # instead of skipping when none is installed
+        run: sudo locale-gen de_CH.UTF-8
+
       - name: Unit tests
         run: composer test
