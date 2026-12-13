@@ -12,10 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The amount (`Amt`) no longer depends on the process locale. It was formatted with
-  `sprintf('%0.2f')`, which follows `LC_NUMERIC`: under a Swiss, German or French locale
-  even a strict bill encoded `1997,00`, an invalid payload, while it printed `1 997.00`.
-  It is now computed in whole centimes (IG 2.3, 4.2.2, `Amt`). CI runs the test suite
-  with a locale with a decimal comma installed.
+  `sprintf('%0.2f')`, which follows `LC_NUMERIC`: under a German or French locale (such
+  as `de_DE` or `fr_CH`) even a strict bill encoded `1997,00`, an invalid payload, while
+  it printed `1 997.00`. It is now computed in whole centimes (IG 2.3, 4.2.2, `Amt`). CI
+  runs the test suite with a locale with a decimal comma installed.
 - A reference that is not valid UTF-8 is rejected in strict mode as `reference`. It was
   detected as `NON`, so the bill passed without its reference and on the plain IBAN
   instead of the QR-IBAN. `ReferenceType::normalize()` now returns such a value as given.

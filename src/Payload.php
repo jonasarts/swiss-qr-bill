@@ -199,7 +199,7 @@ final class Payload
      * for an open bill (Implementation Guidelines 2.3, 4.2.2, element `Amt`).
      *
      * Computed in whole centimes: `sprintf('%f')` follows LC_NUMERIC and wrote "1997,00"
-     * under a Swiss, German or French locale.
+     * under a German or French locale.
      */
     private static function amount(?int $amount): string
     {

@@ -86,8 +86,8 @@ jobs:
 
       - name: Locale with a decimal comma
         # LocaleIndependenceTest checks the payload under such a locale; in CI it fails
-        # instead of skipping when none is installed
-        run: sudo locale-gen de_CH.UTF-8
+        # instead of skipping when none is installed. Not de_CH: its decimal point is "."
+        run: sudo locale-gen de_DE.UTF-8
 
       - name: Unit tests
         run: composer test

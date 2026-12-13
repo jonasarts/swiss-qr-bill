@@ -15,8 +15,8 @@ use PHPUnit\Framework\TestCase;
  * The payload does not depend on the process locale.
  *
  * Element `Amt` uses the full stop as decimal separator (Implementation Guidelines 2.3,
- * 4.2.2, Amt; 3.5.3). An application that sets LC_NUMERIC to a Swiss, German or French
- * locale must still get "1997.00", never "1997,00" - a payload with a comma is invalid,
+ * 4.2.2, Amt; 3.5.3). An application that sets LC_NUMERIC to a German or French locale
+ * must still get "1997.00", never "1997,00" - a payload with a comma is invalid,
  * although every check passed.
  *
  * The test needs a locale with a decimal comma. Locally it is skipped when none is
@@ -25,9 +25,9 @@ use PHPUnit\Framework\TestCase;
 final class LocaleIndependenceTest extends TestCase
 {
     /**
-     * Locales with a decimal comma, tried in order.
+     * Locales with a decimal comma, tried in order (not de_CH: its decimal point is ".").
      */
-    private const COMMA_LOCALES = ['de_CH.UTF-8', 'de_DE.UTF-8', 'fr_CH.UTF-8', 'fr_FR.UTF-8', 'de_DE', 'fr_FR'];
+    private const COMMA_LOCALES = ['de_DE.UTF-8', 'fr_FR.UTF-8', 'fr_CH.UTF-8', 'de_DE', 'fr_FR'];
 
     private string $previous = 'C';
 
