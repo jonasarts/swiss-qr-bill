@@ -66,7 +66,8 @@ pre-commit hook (`.githooks/pre-commit`) blocks commits that fail `cs-check`,
 ## Releasing
 
 As in the gold standard: move the `CHANGELOG.md` `Unreleased` section to the new
-version, make sure CI is green, check backward compatibility before a new major, then
+version (for 2.0.0 also drop the `Next release: 2.0.0` line, which keeps the CI's
+backward-compatibility job from comparing against 1.x), make sure CI is green, then
 create and push the annotated tag (no GitHub release):
 `git tag -a vX.Y.Z -m "Release X.Y.Z" <commit> && git push origin vX.Y.Z`. Spot-check
 `composer archive` — no `tests/`, `docs/`, CI/tooling configs, `CONTRIBUTING.md` or

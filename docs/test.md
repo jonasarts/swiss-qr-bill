@@ -106,4 +106,7 @@ reports every error level (`error_reporting=-1`). PHPStan runs on level `max` ov
 
 `.github/workflows/ci.yml` runs the quality gates on PHP 8.4 (validate, normalize,
 PHPStan, PHP-CS-Fixer, Rector, composer-require-checker, composer-unused, audit) and the
-unit suite on PHP 8.3, 8.4 and 8.5 with the highest and the lowest dependencies.
+unit suite on PHP 8.3, 8.4 and 8.5 with the highest and the lowest dependencies. The
+`bc` job compares the public API with the latest release tag
+(`roave/backward-compatibility-check`) and fails on any break; while `CHANGELOG.md`
+announces the next major (`Next release: 2.0.0`), it skips the comparison.

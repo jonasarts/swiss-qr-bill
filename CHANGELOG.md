@@ -76,7 +76,10 @@ Next release: 2.0.0. The upgrade steps are in [UPGRADE-2.0.md](UPGRADE-2.0.md).
   topics (`docs/01-install.md` to `docs/07-ig-2.4-delta.md`, `docs/test.md`), the
   README keeps only the overview, `UPGRADE.md` is now `UPGRADE-1.0.md`, and every
   Markdown heading uses `#`. CI checks out without persisted credentials and pins
-  Composer to an exact version; Renovate keeps the CI tool versions current.
+  Composer to an exact version; Renovate keeps the CI tool versions current. A CI job
+  checks backward compatibility against the latest release tag
+  (`roave/backward-compatibility-check`; skipped while this section announces 2.0.0).
+  `.editorconfig`, `.gitignore` and `renovate.json` match the registry2 template.
 - Tests: the encoded amount at the edges of the range, `QrBill::hasAmount()` and
   `amountPrinted` of an open bill, the printed address lines of both address types, and
   the ISO 3166-1 list against the country list of `symfony/intl` (already a dev

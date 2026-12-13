@@ -98,6 +98,15 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
   `composer:v2`); Renovate keeps them current (`helpers:pinGitHubActionDigests`
   for actions, one regex `customManagers` entry per setup-php tool) with a 3-day
   `minimumReleaseAge` before auto-merge. Never switch back to floating tags.
+- CI: the `bc` job (copied verbatim from registry2) runs
+  `roave/backward-compatibility-check` against the latest `vX.Y.Z` tag and fails on
+  any break; it skips while `CHANGELOG.md` announces a higher major
+  (`Next release: X.0.0`, as now for 2.0.0). Remove that line when the section is
+  released. Never silence a finding otherwise: restore compatibility or plan the
+  major.
+- `.editorconfig`, `.gitignore`, `renovate.json`, `.claude/settings.json` and
+  `.githooks/pre-commit` are byte-identical to registry2's copies (drift-lint);
+  change them there first.
 - CI: every `actions/checkout` step has `with: { persist-credentials: false }`
   (`composer update` runs third-party plugin code after the checkout; it must
   not find the `GITHUB_TOKEN` in `.git/config`).

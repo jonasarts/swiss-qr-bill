@@ -1,5 +1,4 @@
-SIX sample payloads
-===================
+# SIX sample payloads
 
 The QR code content of the example bills that SIX publishes in the
 *Swiss Implementation Guidelines for the QR-bill*, transcribed by hand from the
