@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-13
+
+### Fixed
+
+- The amount (`Amt`) no longer depends on the process locale. It was formatted with
+  `sprintf('%0.2f')`, which follows `LC_NUMERIC`: under a Swiss, German or French locale
+  even a strict bill encoded `1997,00`, an invalid payload, while it printed `1 997.00`.
+  It is now computed in whole centimes (IG 2.3, 4.2.2, `Amt`). CI runs the test suite
+  with a locale with a decimal comma installed.
+- A reference that is not valid UTF-8 is rejected in strict mode as `reference`. It was
+  detected as `NON`, so the bill passed without its reference and on the plain IBAN
+  instead of the QR-IBAN. `ReferenceType::normalize()` now returns such a value as given.
+- No value can break a line of the payload any more. In lenient mode (the default) and
+  in `Payload::build()` a line break in a value was written as given and shifted every
+  element after it: a creditor name could change the encoded amount away from the
+  printed one, a debtor name could replace the reference. Each run of control
+  characters (C0, DEL, C1, U+2028, U+2029) is now written as one blank (IG 2.3, 4.1.4;
+  4.1.1). Strict mode rejected these values already, so its payloads are unchanged.
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
