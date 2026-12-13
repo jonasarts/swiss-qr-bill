@@ -120,7 +120,9 @@ Example: lenient mode, for a legacy PDF bundle (deprecated)
 Lenient mode is the behaviour of `tcpdf2-bundle` 8.5.1, bit for bit: it trims the
 message and cuts it to 140 characters, writes `S` and `CH` for an empty debtor and
 checks nothing but the amount range and the currency. It exists so that documents
-already issued stay the same. Lenient mode is **deprecated since 1.0 and removed in
+already issued stay the same. The one exception, since 1.0.1: a control character such
+as a line break or a tab is written as a blank, so no value can break a line of the
+payload and shift the amount or the reference. Lenient mode is **deprecated since 1.0 and removed in
 2.0**. Each use raises a silenced `E_USER_DEPRECATED`. It is still the default of
 `QrBill::create()` until 2.0, so new code should always pass `Mode::STRICT`.
 

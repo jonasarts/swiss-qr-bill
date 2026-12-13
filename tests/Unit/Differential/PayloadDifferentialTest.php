@@ -82,7 +82,7 @@ final class PayloadDifferentialTest extends TestCase
                 $this->assertNotNull($sprainPayload, 'sprain rejects a bill it is expected to build');
                 $this->assertNotNull($case->probe);
                 $this->assertNotNull($case->sprainWrites);
-                $this->assertHasLine($case->probe, $ours, 'our payload carries the value as given');
+                $this->assertHasLine($case->oursWrites ?? $case->probe, $ours, 'our payload carries the value as given');
                 $this->assertHasLine($case->sprainWrites, $sprainPayload);
                 $this->assertStringNotContainsString("\n".$case->probe."\n", "\n".$sprainPayload."\n");
                 break;
@@ -290,10 +290,11 @@ final class PayloadDifferentialTest extends TestCase
         yield 'en dash in the street' => [self::reject(['creditor.street:charset'], BillCase::SPRAIN_CHANGES, 'Route de Genève – Est', 'D2', writes: 'Route de Genève  Est', creditor: Party::structured('Robert Schneider AG', 'Route de Genève – Est', '7', '1204', 'Genève'))];
         yield 'typographic apostrophe in the debtor name' => [self::reject(['debtor.name:charset'], BillCase::SPRAIN_CHANGES, 'L’Atelier Sàrl', 'D2', writes: 'LAtelier Sàrl', debtor: Party::structured('L’Atelier Sàrl', 'Rue du Lac', '3', '1003', 'Lausanne'))];
 
-        // D3 - line breaks and tabs (IG 2.3, 4.1.1, 4.1.4): we reject, sprain makes them blanks
-        yield 'line feed in the creditor name' => [self::reject(['creditor.name:line_break'], BillCase::SPRAIN_CHANGES, "Max\nMuster", 'D3', writes: 'Max Muster', creditor: Party::structured("Max\nMuster", 'Musterstrasse', '1', '8000', 'Seldwyla'))];
-        yield 'tab in the message' => [self::reject(['message:line_break'], BillCase::SPRAIN_CHANGES, "Order\t4711", 'D3', writes: 'Order 4711', message: "Order\t4711")];
-        yield 'CR LF in the debtor street' => [self::reject(['debtor.street:line_break'], BillCase::SPRAIN_CHANGES, "Grosse\r\nMarktgasse", 'D3', writes: 'Grosse Marktgasse', debtor: Party::structured('Pia Rutschmann', "Grosse\r\nMarktgasse", '28', '9400', 'Rorschach'))];
+        // D3 - line breaks and tabs (IG 2.3, 4.1.1, 4.1.4): we reject, sprain makes them blanks;
+        // without checks we write a blank too, so no value breaks a line
+        yield 'line feed in the creditor name' => [self::reject(['creditor.name:line_break'], BillCase::SPRAIN_CHANGES, "Max\nMuster", 'D3', writes: 'Max Muster', oursWrites: 'Max Muster', creditor: Party::structured("Max\nMuster", 'Musterstrasse', '1', '8000', 'Seldwyla'))];
+        yield 'tab in the message' => [self::reject(['message:line_break'], BillCase::SPRAIN_CHANGES, "Order\t4711", 'D3', writes: 'Order 4711', oursWrites: 'Order 4711', message: "Order\t4711")];
+        yield 'CR LF in the debtor street' => [self::reject(['debtor.street:line_break'], BillCase::SPRAIN_CHANGES, "Grosse\r\nMarktgasse", 'D3', writes: 'Grosse Marktgasse', oursWrites: 'Grosse Marktgasse', debtor: Party::structured('Pia Rutschmann', "Grosse\r\nMarktgasse", '28', '9400', 'Rorschach'))];
 
         // too_long (IG 2.3, 4.2.2): both reject, but see D11 for the message
         yield 'creditor name of 71 characters' => [self::reject(['creditor.name:too_long'], creditor: Party::structured(str_repeat('a', 71), null, null, '8000', 'Seldwyla'))];
@@ -348,6 +349,7 @@ final class PayloadDifferentialTest extends TestCase
         ?string $probe = null,
         ?string $difference = null,
         ?string $writes = null,
+        ?string $oursWrites = null,
         ?Party $creditor = null,
         ?Party $debtor = null,
         string $account = self::IBAN,
@@ -356,7 +358,7 @@ final class PayloadDifferentialTest extends TestCase
         string $message = '',
         string $currency = 'CHF',
     ): BillCase {
-        return new BillCase($creditor ?? self::creditor(), $debtor, $account, $amount, $reference, $message, $currency, $violations, $sprain, $probe, $difference, $writes);
+        return new BillCase($creditor ?? self::creditor(), $debtor, $account, $amount, $reference, $message, $currency, $violations, $sprain, $probe, $difference, $writes, $oursWrites);
     }
 
     /**

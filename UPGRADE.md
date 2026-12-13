@@ -37,7 +37,10 @@ bundle, because this library renders nothing.
 
 `QrBill::create()` and `Payload::build()` in `Mode::LENIENT` (still the default) behave
 like the bundle, bit for bit. They produce the same payload bytes, the same print forms
-and the same exception messages for the same input. Two signature changes:
+and the same exception messages for the same input. The one exception, since 1.0.1: a
+control character in a value (a line break, a tab) is written as a blank. The bundle
+wrote it as given, which broke the line structure of the payload and could shift the
+amount or the reference. Two signature changes:
 
 * `QrBill::create()` takes two more optional arguments, `Mode $mode = Mode::LENIENT`
   and `string $currency = 'CHF'`. `Payload::build()` takes `string $currency = 'CHF'`.
@@ -73,7 +76,8 @@ input it gives the same payload as lenient mode, except:
 | Input | Lenient (bundle behaviour) | Strict |
 |---|---|---|
 | message over 140 characters | cut to 140 with "..." | `too_long` |
-| any other field too long, characters outside the set, line breaks | encoded as given (cut only through `Party::truncated()`) | `too_long`, `charset`, `line_break` |
+| any other field too long, characters outside the set | encoded as given (cut only through `Party::truncated()`) | `too_long`, `charset` |
+| line breaks, tabs and other control characters | written as a blank (since 1.0.1) | `line_break`, `charset` |
 | empty debtor | writes `S` and `CH` in the debtor group | writes the group as seven empty lines (IG 2.3, 4.1.5) |
 | amount `0` | open amount | `amount`. Use `null` for an open amount |
 | address type K | encoded | `address_type` |

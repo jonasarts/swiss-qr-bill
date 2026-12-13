@@ -20,7 +20,8 @@ use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 final class Payload
 {
     /**
-     * Number of lines in a complete payload - a cheap guard against a field going missing.
+     * Number of lines in a complete payload. No value can add one: {@see line()} writes a
+     * line break inside a value as a blank.
      */
     public const LINE_COUNT = 34;
 
@@ -69,7 +70,8 @@ final class Payload
      * The payload as `tcpdf2-bundle` 8.5.1 wrote it: values as given, the debtor's address
      * type and country written even for an unnamed debtor. Nothing but the amount and the
      * currency is checked - use {@see QrBill::create()} in {@see Mode::STRICT} for a
-     * payload the strict checks have passed.
+     * payload the strict checks have passed. Only control characters are not written as
+     * given, see {@see line()}.
      *
      * The combined address type K raises a silenced E_USER_DEPRECATED (deprecated since
      * 1.0, removed in 2.0).
@@ -145,7 +147,7 @@ final class Payload
             ...array_fill(0, self::TRAILING_LINES, ''),
         ];
 
-        return implode("\n", $lines);
+        return implode("\n", array_map(self::line(...), $lines));
     }
 
     /**
@@ -206,5 +208,25 @@ final class Payload
         }
 
         return intdiv($amount, 100).'.'.sprintf('%02d', $amount % 100);
+    }
+
+    /**
+     * One value as a payload line: each run of control characters - C0, DEL, C1 and the
+     * Unicode line and paragraph separators - is written as one blank.
+     *
+     * The lines are separated by CR+LF or LF and each element is identified by its position
+     * (Implementation Guidelines 2.3, 4.1.4; 4.2.2), and control characters are outside the
+     * permitted character set (4.1.1). A line break inside a value would shift every element
+     * after it - a creditor name could move the amount, a debtor name replace the
+     * reference. The strict mode rejects such values, so its payload is never changed here.
+     *
+     * A value that is not valid UTF-8 has only its C0 and DEL bytes replaced, which never
+     * occur inside a multi-byte sequence.
+     */
+    private static function line(string $value): string
+    {
+        return preg_replace('/[\x00-\x1F\x7F\x{80}-\x{9F}\x{2028}\x{2029}]+/u', ' ', $value)
+            ?? preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value)
+            ?? $value;
     }
 }

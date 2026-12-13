@@ -81,7 +81,9 @@ Replacing them is the application's decision.
 CR, LF and TAB in any field are reported as `line_break` (IG 2.3, 4.1.4: CR/LF separate
 the elements; 4.1.1: TAB is outside the set). sprain replaces each with a blank and
 collapses the blanks. Same reason as D2. The application calls `Text::normalize()` at
-data entry, which makes the same replacement visible to the user.
+data entry, which makes the same replacement visible to the user. Without the checks
+(lenient mode, `Payload::build()`) we write each run of control characters as one blank
+too, so no value breaks a line of the payload (since 1.0.1).
 
 ### D4 Blanks
 

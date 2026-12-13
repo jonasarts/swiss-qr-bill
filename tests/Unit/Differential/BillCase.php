@@ -51,6 +51,9 @@ final readonly class BillCase
      * @param string|null  $difference   the id in docs/differences-to-sprain.md
      * @param string|null  $sprainWrites the line sprain writes in place of {@see $probe}
      *                                   ({@see SPRAIN_CHANGES})
+     * @param string|null  $oursWrites   the line {@see oursUnchecked()} writes in place of
+     *                                   {@see $probe}, where that is not the probe itself:
+     *                                   a control character becomes a blank (D3)
      */
     public function __construct(
         public Party $creditor,
@@ -65,6 +68,7 @@ final readonly class BillCase
         public ?string $probe = null,
         public ?string $difference = null,
         public ?string $sprainWrites = null,
+        public ?string $oursWrites = null,
     ) {
     }
 
