@@ -1,8 +1,6 @@
-Upgrade
-=======
+# Upgrade to 1.0
 
-From tcpdf2-bundle internals to swiss-qr-bill 1.0
--------------------------------------------------
+## From tcpdf2-bundle internals to swiss-qr-bill 1.0
 
 `swiss-qr-bill` 1.0 contains the engine-free QR-bill core of
 [jonasarts/tcpdf2-bundle](https://github.com/jonasarts/tcpdf2-bundle) 8.5.1, under new
@@ -46,9 +44,11 @@ amount or the reference. Two signature changes:
   and `string $currency = 'CHF'`. `Payload::build()` takes `string $currency = 'CHF'`.
 * The currency may be `CHF` or `EUR`. The bundle had `CHF` fixed.
 
-Lenient mode, `Party::truncated()` and address type K are **deprecated since 1.0 and
-removed in 2.0**. Every use raises a silenced `E_USER_DEPRECATED` (Symfony convention).
-PHPUnit and Symfony's deprecation handler report it, nothing else changes.
+Lenient mode, `Party::truncated()` and address type K are **deprecated since 1.0**; their
+removal was announced for 2.0 and is postponed to 3.0 (see
+[UPGRADE-2.0.md](UPGRADE-2.0.md)). Every use raises a silenced `E_USER_DEPRECATED`
+(Symfony convention). PHPUnit and Symfony's deprecation handler report it, nothing else
+changes.
 
 ### Changed: QR reference generation
 

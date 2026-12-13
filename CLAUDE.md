@@ -2,9 +2,11 @@
 
 This is `jonasarts/swiss-qr-bill`, an engine-free PHP **library** for the Swiss
 QR-bill: SPC payload, QR Reference and Creditor Reference, IBAN/QR-IBAN checks,
-character set and field lengths, print forms. Its tooling follows
-`tcpdf2-bundle` (template: `registry2-bundle`), but it is **a library, not a
-bundle**. This file and `CONTRIBUTING.md` are `export-ignore`d.
+character set and field lengths, print forms. **`registry2-bundle` is the
+canonical template** for all jonasarts packages; keep this library aligned
+(checked by `registry2-bundle/tools/drift-lint.sh`). It is **a library, not a
+bundle**: its deviations from the template are listed in `CONTRIBUTING.md`.
+This file and `CONTRIBUTING.md` are `export-ignore`d.
 
 Rules come from the SIX *Swiss Implementation Guidelines QR-bill* (IG 2.3;
 2.4 is valid from 14.11.2026 and has no technical change for CHF). The code
@@ -63,16 +65,42 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
 - Namespace `jonasarts\SwissQrBill\` → `src/`, tests
   `jonasarts\SwissQrBill\Tests\` → `tests/`. One test suite: `unit`
   (`tests/Unit`); `composer test` runs it.
-- **PHP floor: 8.2.** PHPUnit stays at `^11.0 || ^12.0 || ^13.0` (11 is the
-  newest on 8.2), Rector targets `php82` and PHPStan checks `phpVersion`
-  80200-80500 — no typed class constants (8.3) and no `new Foo()->bar()`
-  without parentheses (8.4), in `src/`, `tests/` or the tool configs.
-- Docs: `docs/index.md`. Changelog is the root `CHANGELOG.md` (Keep a Changelog
-  + SemVer); top section is `Unreleased` until tagged.
+- Sub-namespaces, one per topic: `Reference\`, `Account\`, `Party\`,
+  `Validation\`, `Exception\`; `QrBill`, `Mode`, `Payload`, `Format` in the root.
+  Helpers that are not public API go to `Internal\` (and carry `@internal`);
+  never let a consumer depend on them - add a public method instead (as
+  `QrReference::checkDigit()` for `Checksum::mod10Recursive()`).
+- Every exception class and the base interface end in `Exception`
+  (`InvalidQrBillException`, `SwissQrBillException`).
+- **PHP floor: 8.3**, as the template. PHPUnit `^12.0 || ^13.0`, Rector targets
+  `php83` and PHPStan checks `phpVersion` 80300-80500 — no `new Foo()->bar()`
+  without parentheses (8.4), in `src/`, `tests/` or the tool configs. Rector skips
+  `RenameMethodRector` in `tests/`: it would rewrite to PHPUnit-13-only API, which
+  the PHPUnit 12 jobs on PHP 8.3 lack.
+- Every PHP file starts with the shared file header (package name, copyright, MIT),
+  kept by PHP-CS-Fixer's `header_comment`; `composer cs` adds it to new files.
+- Docs: `docs/index.md`, numbered topics (contiguous: `01-install.md`,
+  `02-basic-usage.md` … `07-ig-2.4-delta.md`) and `docs/test.md`; every heading
+  in ATX (`#`). Upgrade guides are `UPGRADE-X.0.md` at the root (shipped, linked
+  from README and `docs/index.md`). Changelog is the root `CHANGELOG.md` (Keep a
+  Changelog + SemVer); top section is `Unreleased` until tagged.
+- `SECURITY.md` (supported versions, reporting route) is user documentation:
+  shipped in the dist, never `export-ignore`d.
+- Class finality: every concrete class is `final` (value objects `final readonly`);
+  `tests/Unit/FinalityConventionTest.php` sweeps `src/`.
+- Deprecations: the lenient mode, `Party::truncated()` and address type K are
+  deprecated since 1.0 and removed in **3.0** (postponed from 2.0 so that
+  `tcpdf2-bundle` 8.x can use 2.0). Keep the notices in `Internal\Deprecation`
+  and the docs in step with that.
 - New dev/test/doc artifacts must be added to `.gitattributes` as `export-ignore`.
 - CI: GitHub Actions are pinned to commit SHAs (`uses: owner/action@<sha> # vX.Y.Z`),
-  CI tools to exact versions; Renovate keeps them current with a 3-day
+  CI tools to exact versions, Composer included (`tools: composer:X.Y.Z`, never
+  `composer:v2`); Renovate keeps them current (`helpers:pinGitHubActionDigests`
+  for actions, one regex `customManagers` entry per setup-php tool) with a 3-day
   `minimumReleaseAge` before auto-merge. Never switch back to floating tags.
+- CI: every `actions/checkout` step has `with: { persist-credentials: false }`
+  (`composer update` runs third-party plugin code after the checkout; it must
+  not find the `GITHUB_TOKEN` in `.git/config`).
 - `phpunit.dist.xml` fails on warnings, deprecations and risky tests. Never relax
   that (e.g. `ignoreIndirectDeprecations` also hides deprecations of the
   library's own API).
@@ -96,3 +124,8 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
 - A release is the pushed annotated tag only, with the message `Release X.Y.Z`
   (`git tag -a vX.Y.Z -m "Release X.Y.Z" <commit>`); Packagist syncs via webhook.
   No GitHub release is created.
+
+## Drift
+
+When changing a shared convention, update the registry2 template first, then this
+library, and confirm with `registry2-bundle/tools/drift-lint.sh`.

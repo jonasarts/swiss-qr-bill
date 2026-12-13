@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Next release: 2.0.0. The upgrade steps are in [UPGRADE-2.0.md](UPGRADE-2.0.md).
+
+### Changed (BC break)
+
+- PHP 8.3 is the floor (was 8.2, which reaches its end of life on 31 December 2026).
+  PHPUnit is `^12.0 || ^13.0`; Rector targets PHP 8.3 and PHPStan checks 8.3-8.5.
+- The classes are grouped in sub-namespaces: `Reference\` (`QrReference`,
+  `CreditorReference`, `ReferenceType`), `Account\` (`Iban`, `AccountRule`), `Party\`
+  (`Party`, `AddressType`, `CountryCode`), `Validation\` (`Validator`, `Violation`,
+  `Notice`, `Field`, `Charset`, `Text`) and, for the internal classes, `Internal\`
+  (`Checksum`, `Iso3166`, `Deprecation`). `QrBill`, `Mode`, `Payload` and `Format`
+  stay in the root namespace.
+- `Exception\InvalidQrBill` is renamed to `Exception\InvalidQrBillException`, like the
+  exceptions of every other jonasarts package. Its parents and interface are
+  unchanged.
+- The class constants are typed (PHP 8.3).
+
+### Added
+
+- `Reference\QrReference::checkDigit()`: the Modulo 10 recursive check digit of a digit
+  string, the public replacement for the internal `Checksum::mod10Recursive()`.
+- `Payload::assertAmount()` and `Payload::assertCurrency()` are public API (they were
+  marked `@internal`).
+- `SECURITY.md` (supported versions, how to report a vulnerability); it ships in the
+  dist.
+- A uniform file header in every PHP file, kept by PHP-CS-Fixer (`header_comment`).
+- `FinalityConventionTest`: every concrete class in `src/` is final.
+
+### Deprecated
+
+- The removal of `Mode::LENIENT`, `Party::truncated()` and the address type K
+  (`AddressType::COMBINED`, `Party::combined()`), announced for 2.0, is postponed to
+  3.0, so that `tcpdf2-bundle` 8.x can move to 2.0 before its own 9.0 removes the
+  lenient mode. The deprecation notices now say "removed in 3.0".
+
 ### Fixed
 
 - No value that is not valid UTF-8 can break a line of the payload. In lenient mode
@@ -37,6 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tooWideThrowType`). No method's behaviour changed; the five calls whose
   exception cannot occur (a checksum or `Iban::fromString()` after the input was
   checked) are listed with the reason in `phpstan.dist.neon`.
+- House format of the jonasarts packages: the documentation is split into numbered
+  topics (`docs/01-install.md` to `docs/07-ig-2.4-delta.md`, `docs/test.md`), the
+  README keeps only the overview, `UPGRADE.md` is now `UPGRADE-1.0.md`, and every
+  Markdown heading uses `#`. CI checks out without persisted credentials and pins
+  Composer to an exact version; Renovate keeps the CI tool versions current.
 - Tests: the encoded amount at the edges of the range, `QrBill::hasAmount()` and
   `amountPrinted` of an open bill, the printed address lines of both address types, and
   the ISO 3166-1 list against the country list of `symfony/intl` (already a dev
