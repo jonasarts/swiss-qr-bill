@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Next release: 2.0.0. The upgrade steps are in [UPGRADE-2.0.md](UPGRADE-2.0.md).
+## [2.0.0] - 2026-12-14
+
+The upgrade steps are in [UPGRADE-2.0.md](UPGRADE-2.0.md).
 
 ### Changed (BC break)
 
