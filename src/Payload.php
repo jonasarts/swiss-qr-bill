@@ -220,13 +220,52 @@ final class Payload
      * after it - a creditor name could move the amount, a debtor name replace the
      * reference. The strict mode rejects such values, so its payload is never changed here.
      *
-     * A value that is not valid UTF-8 has only its C0 and DEL bytes replaced, which never
-     * occur inside a multi-byte sequence.
+     * A value that is not valid UTF-8 (4.1.1: the data "must be UTF-8 encoded") first has
+     * each invalid sequence written as "?" ({@see scrub()}). Filtering its bytes instead
+     * left its C1 characters and Unicode line separators as they were, and an overlong
+     * line feed too - a decoder that splits at Unicode line breaks or accepts overlong
+     * forms would have seen the elements shifted.
+     *
+     * Should the expression fail, every control character is still replaced, one by one
+     * (fail-closed).
      */
     private static function line(string $value): string
     {
+        if (!mb_check_encoding($value, 'UTF-8')) {
+            $value = self::scrub($value);
+        }
+
         return preg_replace('/[\x00-\x1F\x7F\x{80}-\x{9F}\x{2028}\x{2029}]+/u', ' ', $value)
-            ?? preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value)
-            ?? $value;
+            ?? str_replace(self::controlCharacters(), ' ', $value);
+    }
+
+    /**
+     * The value with each invalid sequence - each unit of {@see Charset::characters()}
+     * that is not valid UTF-8 - written as "?", so the result is valid UTF-8 (IG 2.3,
+     * 4.1.1). "?" is Basic Latin, within the permitted character set, and independent of
+     * the mbstring.substitute_character setting that mb_scrub() would follow.
+     */
+    private static function scrub(string $value): string
+    {
+        $scrubbed = '';
+        foreach (Charset::characters($value) as $character) {
+            $scrubbed .= mb_check_encoding($character, 'UTF-8') ? $character : '?';
+        }
+
+        return $scrubbed;
+    }
+
+    /**
+     * The characters {@see line()} removes: C0, DEL, C1 and the Unicode line and paragraph
+     * separators (IG 2.3, 4.1.1; 4.1.4).
+     *
+     * @return list<string>
+     */
+    private static function controlCharacters(): array
+    {
+        return array_map(
+            static fn (int $codePoint): string => mb_chr($codePoint, 'UTF-8'),
+            [...range(0x00, 0x1F), 0x7F, ...range(0x80, 0x9F), 0x2028, 0x2029],
+        );
     }
 }

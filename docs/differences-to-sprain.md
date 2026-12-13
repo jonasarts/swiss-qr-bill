@@ -31,6 +31,7 @@ Summary
 | D9 | QR reference in EUR | rejects, `reference` | accepts |
 | D10 | combined address type K | rejects, `address_type` | not available |
 | D11 | message longer than 140 characters | rejects, `too_long` | accepts and encodes it |
+| D12 | Creditor Reference in lower case | upper-cases and accepts it | writes it as entered |
 
 Same result in both libraries: the lengths of the address fields, missing required fields, unassigned
 country codes, currencies other than CHF and EUR, amounts below zero or above
@@ -152,3 +153,12 @@ characters as `too_long` (IG 2.3, 4.2.2, `Ustrd`: "Maximum 140 characters permit
 declares the same limit on its additional information, but its bill does not validate
 that element. A message of 141 characters is therefore encoded unchanged, and the
 payload breaks the IG. This looks like a sprain defect. We follow the IG.
+
+### D12 Creditor Reference in lower case
+
+The strict mode accepts `rf18 5390 0754 7034`, removes whitespace and encodes and prints
+the Creditor Reference in upper case, `RF18539007547034`. ISO 11649 defines the prefix as
+"RF" and compares the letters regardless of case, and `CreditorReference::isValid()`
+accepts the reference in either case; like the IBAN (D5), it is brought into the form in
+which it is encoded (IG 2.3, 4.2.2, `Ref`). sprain accepts it as well but writes it as
+entered. Up to 1.0.1 the strict mode did the same.

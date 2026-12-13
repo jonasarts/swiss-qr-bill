@@ -6,6 +6,7 @@ namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use InvalidArgumentException;
 use jonasarts\SwissQrBill\AddressType;
+use jonasarts\SwissQrBill\CreditorReference;
 use jonasarts\SwissQrBill\Exception\InvalidQrBill;
 use jonasarts\SwissQrBill\Exception\SwissQrBillException;
 use jonasarts\SwissQrBill\Mode;
@@ -108,6 +109,45 @@ final class StrictModeTest extends TestCase
         // lenient cuts what strict rejects
         $this->assertSame(140, mb_strlen($this->create(Mode::LENIENT, self::debtor(), 100, self::QRR, str_repeat('x', 141))->subject));
         $this->assertSame([['message', Violation::TOO_LONG]], $this->rejected(self::debtor(), 100, self::QRR, str_repeat('x', 141)));
+    }
+
+    /**
+     * A Creditor Reference is encoded and printed in upper case, however its letters were
+     * entered. ISO 11649 defines the prefix "RF" and compares the letters regardless of
+     * case, as CreditorReference::isValid() does; like the IBAN, the reference is brought
+     * into the form in which it is encoded (IG 2.3, 4.2.2, IBAN and Ref) - it used to be
+     * written as entered, "rf18…" included. Swept over every combination of upper and
+     * lower case of a reference with eight letters, grouped as printed.
+     *
+     * The lenient mode keeps the reference as given, as tcpdf2-bundle 8.5.1 did.
+     */
+    public function testACreditorReferenceIsEncodedInUpperCase(): void
+    {
+        $reference = CreditorReference::generate('ABCXYZ12');
+        $letters = array_keys(array_filter(str_split($reference), ctype_alpha(...)));
+        $checked = 0;
+
+        for ($mask = 0; $mask < 2 ** \count($letters); ++$mask) {
+            $entered = $reference;
+            foreach ($letters as $bit => $position) {
+                if (0 !== ($mask & (1 << $bit))) {
+                    $entered[$position] = strtolower($entered[$position]);
+                }
+            }
+
+            $entered = implode(' ', str_split($entered, 4));
+            $bill = QrBill::create(AddressType::STRUCTURED, self::creditor(), new Party(''), self::QR_IBAN, self::IBAN, 100, $entered, null, Mode::STRICT);
+
+            $this->assertSame($reference, $bill->reference, $entered);
+            $this->assertSame(CreditorReference::format($reference), $bill->referenceFormatted, $entered);
+            $this->assertSame($reference, explode("\n", $bill->qrPayload())[28], $entered);
+            ++$checked;
+        }
+
+        $this->assertSame(256, $checked);
+
+        $lenient = $this->create(Mode::LENIENT, new Party(''), 100, strtolower($reference), null);
+        $this->assertSame(strtolower($reference), $lenient->reference);
     }
 
     /**

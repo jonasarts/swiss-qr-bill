@@ -84,6 +84,31 @@ final class AmountRangeTest extends TestCase
     }
 
     /**
+     * What each entry point encodes at the edges of the range: no amount and zero (an open
+     * bill in the lenient entry points) leave the element empty, one centime and the
+     * maximum are written as francs and centimes (Implementation Guidelines 2.3, 4.2.2,
+     * element Amt: 0.01 to 999 999 999.99, or no amount at all - never "0.00").
+     */
+    public function testEveryEntryPointEncodesTheEdgesOfTheRange(): void
+    {
+        $expected = ['null' => [null, ''], 'zero' => [0, ''], 'one centime' => [1, '0.01'], 'maximum' => [99_999_999_999, '999999999.99']];
+        $checked = 0;
+
+        foreach ($this->amountEntryPoints() as $name => $call) {
+            foreach ($expected as $label => [$amount, $line]) {
+                $result = $call($amount);
+                $payload = $result instanceof QrBill ? $result->qrPayload() : $result;
+                $this->assertIsString($payload);
+
+                $this->assertSame($line, explode("\n", $payload)[18], sprintf('%s, %s', $name, $label));
+                ++$checked;
+            }
+        }
+
+        $this->assertSame(\count($this->amountEntryPoints()) * \count($expected), $checked);
+    }
+
+    /**
      * The maximum is encoded and printed exactly: both forms are computed in whole
      * centimes, never through a float.
      */

@@ -265,7 +265,9 @@ final class PayloadDifferentialTest extends TestCase
         // IG 2.3, 4.2.2, IBAN and Ref: both are encoded without whitespace
         yield 'IBAN and reference grouped as printed' => [new BillCase(self::creditor(), null, 'CH44 3199 9123 0008 8901 2', 100, '21 00000 00003 13947 14300 09017', '')];
 
-        yield 'Creditor Reference in lower case' => [new BillCase(self::creditor(), null, self::IBAN, 100, 'rf18539007547034', '')];
+        // D12: we upper-case a Creditor Reference, the form in which it is encoded (IG 2.3,
+        // 4.2.2, Ref; ISO 11649); sprain writes it as entered
+        yield 'Creditor Reference in lower case' => [new BillCase(self::creditor(), null, self::IBAN, 100, 'rf18539007547034', '', sprain: BillCase::SPRAIN_KEEPS, probe: 'rf18539007547034', difference: 'D12')];
 
         yield 'generated QR reference with prefix' => [new BillCase(self::creditor(), self::debtors()['street'], self::QR_IBAN, 42_50, QrReference::generate('12026000042', '123456'), 'Rechnung 2026-0042')];
 

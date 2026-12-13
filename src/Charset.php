@@ -30,6 +30,12 @@ final class Charset
         [0x20AC, 0x20AC], // € - euro sign
     ];
 
+    /**
+     * Characters per chunk in {@see characters()}: a list of this many short strings is
+     * all that is held at a time.
+     */
+    private const CHUNK = 1024;
+
     private function __construct()
     {
     }
@@ -59,13 +65,35 @@ final class Charset
             return false;
         }
 
-        foreach (mb_str_split($value, 1, 'UTF-8') as $character) {
+        foreach (self::characters($value) as $character) {
             if (!self::isAllowedCharacter($character)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * The characters of a value one by one, with their index from 0 - the units
+     * mb_str_split($value, 1) yields, valid characters and invalid sequences alike -
+     * without building that list at once: one string per character takes about twenty
+     * times the value's size, so a form field of a few megabytes exhausted the memory
+     * limit before its length was checked. The value is split into chunks of
+     * {@see CHUNK} characters first, which ends every chunk on a unit boundary.
+     *
+     * @internal
+     *
+     * @return iterable<int, string>
+     */
+    public static function characters(string $value): iterable
+    {
+        $index = 0;
+        foreach (mb_str_split($value, self::CHUNK, 'UTF-8') as $chunk) {
+            foreach (mb_str_split($chunk, 1, 'UTF-8') as $character) {
+                yield $index++ => $character;
+            }
+        }
     }
 
     /**

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- No value that is not valid UTF-8 can break a line of the payload. In lenient mode
+  (the default) and in `Payload::build()` such a value had only its C0 and DEL bytes
+  replaced: its C1 characters, U+2028, U+2029 and an overlong line feed stayed in the
+  payload, so a decoder that splits at Unicode line breaks or accepts overlong forms
+  would have seen the elements shifted. Each invalid sequence is now written as `?`
+  first, then every run of control characters as one blank (IG 2.3, 4.1.1; 4.1.4).
+  Should the expression fail, the control characters are still replaced one by one
+  instead of the value being written as it was. Strict mode rejects such values, so its
+  payloads are unchanged.
+- In strict mode a Creditor Reference is encoded and printed in upper case:
+  `rf18 5390 0754 7034` became `rf18539007547034` and is now `RF18539007547034`
+  (ISO 11649; IG 2.3, 4.2.2, `Ref`), as the IBAN is already. Lenient mode keeps it as
+  given. Documented as difference D12 to sprain/swiss-qr-bill, which writes it as
+  entered.
+- `Validator::field()`, `Validator::party()`, `Validator::bill()` and
+  `Charset::isValid()` check a value within memory in proportion to its size. They
+  split it into one string per character first, about twenty times its size, before
+  its length was checked: a form field of a few megabytes exhausted the memory limit,
+  a fatal error instead of a `too_long` violation. Positions, counts and messages are
+  unchanged.
+
 ### Changed
 
 - PHPStan checks the error surface: every method documents, with `@throws`, the
@@ -14,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tooWideThrowType`). No method's behaviour changed; the five calls whose
   exception cannot occur (a checksum or `Iban::fromString()` after the input was
   checked) are listed with the reason in `phpstan.dist.neon`.
+- Tests: the encoded amount at the edges of the range, `QrBill::hasAmount()` and
+  `amountPrinted` of an open bill, the printed address lines of both address types, and
+  the ISO 3166-1 list against the country list of `symfony/intl` (already a dev
+  dependency) instead of against itself.
 
 ## [1.0.1] - 2026-12-13
 

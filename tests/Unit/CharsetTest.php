@@ -101,6 +101,51 @@ final class CharsetTest extends TestCase
     }
 
     /**
+     * A value is checked within memory in proportion to its size. Splitting it into a list
+     * of characters took about twenty times its size before the length was even looked at:
+     * a form field of a few megabytes exhausted the memory limit - a fatal error, not a
+     * violation the application could report.
+     */
+    public function testAHugeValueIsCheckedWithinBoundedMemory(): void
+    {
+        $value = str_repeat('ä', 1_000_000);
+        $budget = 2 * \strlen($value);
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $violations = Validator::field(Field::NAME, $value);
+        $this->assertLessThan($budget, memory_get_peak_usage() - $before, 'Validator::field()');
+        $this->assertSame([[Violation::TOO_LONG, 71]], array_map(static fn (Violation $violation): array => [$violation->code, $violation->position], $violations));
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $this->assertTrue(Charset::isValid($value));
+        $this->assertLessThan($budget, memory_get_peak_usage() - $before, 'Charset::isValid()');
+    }
+
+    /**
+     * The characters are visited in the same units mb_str_split() yields - valid ones and
+     * invalid sequences alike - so positions and counts stay what they were. Swept over
+     * each invalid sequence at every offset around the first two chunk boundaries.
+     */
+    public function testTheCharactersAreTheOnesMbStrSplitYields(): void
+    {
+        $invalid = ["\xFF", "\xC3", "\xE2\x80", "\xC0\x8A", "\xED\xA0\x80", "\xF0\x9F\x98", "\xC3\n"];
+        $checked = 0;
+
+        foreach ($invalid as $sequence) {
+            foreach ([...range(1015, 1030), ...range(2040, 2055)] as $offset) {
+                $value = str_repeat('a', $offset).$sequence.'ä€'.str_repeat('b', 10).$sequence;
+
+                $this->assertSame(mb_str_split($value, 1, 'UTF-8'), iterator_to_array(Charset::characters($value)), bin2hex($sequence).' at '.$offset);
+                ++$checked;
+            }
+        }
+
+        $this->assertSame(\count($invalid) * 32, $checked);
+    }
+
+    /**
      * The IG 2.3, 4.1.1 list, written out from the text rather than from the class.
      */
     private function isListedInTheGuidelines(int $codePoint): bool

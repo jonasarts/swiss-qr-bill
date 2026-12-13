@@ -56,7 +56,8 @@ final readonly class QrBill
      * {@see Mode::STRICT}: {@see Validator::bill()} checks every argument; any breach
      * throws {@see InvalidQrBill} with the full list, otherwise the values are taken as
      * given - only the whitespace of the reference and the IBAN is removed and the IBAN
-     * upper-cased, the forms in which both are encoded (IG 2.3, 4.2.2, `IBAN`, `Ref`). An
+     * and a Creditor Reference are upper-cased, the forms in which both are encoded
+     * (IG 2.3, 4.2.2, `IBAN`, `Ref`; ISO 11649). An
      * empty debtor ({@see Party::isEmpty()}) is encoded as an empty group.
      *
      * {@see Mode::LENIENT} (deprecated, the default until 2.0): the behaviour of
@@ -186,8 +187,13 @@ final readonly class QrBill
             throw new InvalidQrBill($violations);
         }
 
-        $reference = ReferenceType::normalize($reference);
         $referenceType = ReferenceType::detect($reference);
+        // the encoded form, without whitespace (IG 2.3, 4.2.2, Ref); a Creditor Reference
+        // also upper-cased - ISO 11649 defines the prefix "RF" and compares the letters
+        // regardless of case, as the check above did
+        $reference = ReferenceType::SCOR === $referenceType
+            ? CreditorReference::normalize($reference ?? '')
+            : ReferenceType::normalize($reference);
         // the account the reference type needs, checked above (IG 2.3, 4.2.2, Tp)
         $account = Iban::fromString($referenceType->requiresQrIban() ? $qrIban : $iban)->toString();
 

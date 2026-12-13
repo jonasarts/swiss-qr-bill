@@ -109,6 +109,30 @@ final class PartyTest extends TestCase
         );
     }
 
+    /**
+     * The address lines printed below the name: type S always yields two lines, street
+     * and building number, then postal code and town, each trimmed where a part is
+     * missing; type K yields its free-form lines, leaving out an empty one. The asymmetry
+     * is the printed output of tcpdf2-bundle, kept deliberately (E-QB4) - a change would
+     * move text on every bill.
+     */
+    public function testTheDisplayLinesOfEitherAddressType(): void
+    {
+        $cases = [
+            'S, complete' => [new Party('Name', street: 'Rue du Lac', buildingNumber: '1268', postalCode: '2501', city: 'Biel'), AddressType::STRUCTURED, ['Rue du Lac 1268', '2501 Biel']],
+            'S, no building number' => [new Party('Name', street: 'Rue du Lac', postalCode: '2501', city: 'Biel'), AddressType::STRUCTURED, ['Rue du Lac', '2501 Biel']],
+            'S, building number only' => [new Party('Name', buildingNumber: '1268', city: 'Biel'), AddressType::STRUCTURED, ['1268', 'Biel']],
+            'S, no address' => [new Party('Name'), AddressType::STRUCTURED, ['', '']],
+            'K, both lines' => [new Party('Name', 'Rue du Lac 1268', '2501 Biel'), AddressType::COMBINED, ['Rue du Lac 1268', '2501 Biel']],
+            'K, second line only' => [new Party('Name', addressLine2: '2501 Biel'), AddressType::COMBINED, ['2501 Biel']],
+            'K, no address' => [new Party('Name'), AddressType::COMBINED, []],
+        ];
+
+        foreach ($cases as $label => [$party, $type, $lines]) {
+            $this->assertSame($lines, $party->displayLines($type), $label);
+        }
+    }
+
     public function testPayloadAlwaysYieldsSixLines(): void
     {
         $empty = Party::truncated('', null, null, null, null, null, null, 'CH');

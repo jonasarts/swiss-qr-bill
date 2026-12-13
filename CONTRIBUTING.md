@@ -46,7 +46,8 @@ commits that fail `cs-check`, `rector-check` or `phpstan`. Always run
   `sprain/swiss-qr-bill` `^5.5` for the differential test, with raised floors for
   `endroid/qr-code`, `symfony/intl` and `symfony/translation-contracts` - their
   older releases trigger PHP 8.4 deprecations under `--prefer-lowest`, which
-  `failOnDeprecation` turns red. Never copy code from sprain.
+  `failOnDeprecation` turns red. `symfony/intl` is also the independent source
+  `Iso3166Test` checks the country list against. Never copy code from sprain.
   Field order/format is owned by `composer normalize`; the package must pass
   `composer validate --strict` and `composer normalize --dry-run`.
 - **Layout**: library code in `src/` (`jonasarts\SwissQrBill\`), tests in

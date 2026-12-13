@@ -144,7 +144,8 @@ Party fields are reported as `creditor.<field>` / `debtor.<field>` (`name`, `str
 What strict does differently from lenient, for the same input:
 
 * nothing is trimmed or cut - an over-long value is `too_long`;
-* the IBAN and the reference are encoded without whitespace, the IBAN upper-cased;
+* the IBAN and the reference are encoded without whitespace, the IBAN and a Creditor
+  Reference upper-cased (ISO 11649; lenient keeps a Creditor Reference as given);
 * an empty debtor (`Party::isEmpty()`) is encoded as an empty group (IG 2.3, 4.1.5);
   lenient writes its address type `S` and country `CH`, as `tcpdf2-bundle` did. For
   any other valid input both modes yield the same payload.

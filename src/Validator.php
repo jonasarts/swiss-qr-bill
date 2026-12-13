@@ -58,7 +58,7 @@ final class Validator
         $outside = null;
         $outsideCount = 0;
 
-        foreach (mb_str_split($value, 1, 'UTF-8') as $index => $character) {
+        foreach (Charset::characters($value) as $index => $character) {
             if (in_array($character, self::LINE_BREAKS, true)) {
                 $lineBreak ??= $index + 1;
             } elseif (!Charset::isAllowedCharacter($character)) {

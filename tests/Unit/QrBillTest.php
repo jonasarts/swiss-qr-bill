@@ -102,6 +102,31 @@ final class QrBillTest extends TestCase
     }
 
     /**
+     * What a renderer reads for the amount field: an open bill - no amount, or zero in the
+     * lenient mode - has no amount to print and gets the corner-marked field instead
+     * (Implementation Guidelines 2.3, 3.5.3), with "0.00" standing in for the printed
+     * amount; one centime is printed. The same in both modes.
+     */
+    public function testAnOpenBillHasNoAmountToPrint(): void
+    {
+        $party = Party::structured('Robert Schneider AG', 'Rue du Lac', '1268', '2501', 'Biel');
+        $cases = [
+            'lenient, null' => [Mode::LENIENT, null, false, '0.00'],
+            'lenient, zero' => [Mode::LENIENT, 0, false, '0.00'],
+            'lenient, one centime' => [Mode::LENIENT, 1, true, '0.01'],
+            'strict, null' => [Mode::STRICT, null, false, '0.00'],
+            'strict, one centime' => [Mode::STRICT, 1, true, '0.01'],
+        ];
+
+        foreach ($cases as $label => [$mode, $amount, $hasAmount, $printed]) {
+            $bill = QrBill::create(AddressType::STRUCTURED, $party, new Party(''), 'CH4431999123000889012', 'CH5800791123000889012', $amount, '210000000003139471430009017', '', $mode);
+
+            $this->assertSame($hasAmount, $bill->hasAmount(), $label);
+            $this->assertSame($printed, $bill->amountPrinted, $label);
+        }
+    }
+
+    /**
      * The lenient mode is still the default (decision E-QB4: deprecated, removed in 2.0)
      * and is kept on the bill; the strict mode is the only other one (QB.5).
      */

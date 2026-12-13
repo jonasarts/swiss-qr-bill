@@ -6,6 +6,7 @@ namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use jonasarts\SwissQrBill\Iso3166;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Intl\Countries;
 
 /**
  * The static ISO 3166-1 alpha-2 list in resources/ (QB.5 §4.2 "country"): generated once,
@@ -28,6 +29,20 @@ final class Iso3166Test extends TestCase
         sort($sorted, \SORT_STRING);
         $this->assertSame($sorted, $codes, 'sorted');
         $this->assertSame(array_values(array_unique($codes)), $codes, 'unique');
+    }
+
+    /**
+     * The list holds exactly the officially assigned codes (IG 2.3, 4.2.2, Ctry: ISO
+     * 3166-1), checked against an independent source - the country list of symfony/intl
+     * (CLDR data, a dev dependency) - so a mistyped, missing or extra code shows up instead
+     * of the list being compared with itself.
+     */
+    public function testTheListMatchesAnIndependentSource(): void
+    {
+        $codes = Countries::getCountryCodes();
+        sort($codes, \SORT_STRING);
+
+        $this->assertSame($codes, Iso3166::all());
     }
 
     public function testTheHeaderNamesSourceAndDate(): void
