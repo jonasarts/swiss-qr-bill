@@ -111,6 +111,32 @@ final class StrictModeTest extends TestCase
     }
 
     /**
+     * A reference that is not valid UTF-8 is rejected, never dropped. It used to be
+     * detected as NON, so the bill passed without its reference and on the plain IBAN
+     * instead of the QR-IBAN (IG 2.3, 4.2.2, Ref; 4.1.1: UTF-8). Swept over every byte that
+     * cannot stand alone in UTF-8 and over malformed sequences (overlong, surrogate,
+     * truncated, beyond U+10FFFF), at the start, inside and at the end of a QR reference
+     * and of a Creditor Reference.
+     */
+    public function testAReferenceThatIsNotUtf8IsRejected(): void
+    {
+        $sequences = [...array_map(\chr(...), range(0x80, 0xFF)), "\xC0\xAF", "\xED\xA0\x80", "\xE2\x82", "\xF4\x90\x80\x80"];
+        $checked = 0;
+
+        foreach ([self::QRR, 'RF18539007547034'] as $reference) {
+            foreach ($sequences as $sequence) {
+                foreach ([0, 4, \strlen($reference)] as $offset) {
+                    $broken = substr_replace($reference, $sequence, $offset, 0);
+                    $this->assertSame([['reference', Violation::REFERENCE]], $this->rejected(self::debtor(), 100, $broken, null), bin2hex($broken));
+                    ++$checked;
+                }
+            }
+        }
+
+        $this->assertSame(2 * (128 + 4) * 3, $checked);
+    }
+
+    /**
      * The negative cases of QB.5 §6, each rejected with its code.
      */
     #[DataProvider('negativeProvider')]

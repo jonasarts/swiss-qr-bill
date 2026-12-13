@@ -49,6 +49,19 @@ final class ReferenceTypeTest extends TestCase
         yield 'none' => ['', ReferenceType::NON];
         yield 'null' => [null, ReferenceType::NON];
         yield 'the "0" artefact' => ['0', ReferenceType::NON];
+        yield 'QR reference, not UTF-8' => ["21000000000313947143000901\xFF7", ReferenceType::QRR];
+        yield 'creditor reference, not UTF-8' => ["RF18\xFF539007547034", ReferenceType::SCOR];
+        yield 'a lone invalid byte' => ["\xFF", ReferenceType::QRR];
+    }
+
+    /**
+     * A reference that is not valid UTF-8 cannot have its whitespace removed; it is kept as
+     * given, so the check of its type rejects it instead of it vanishing as NON.
+     */
+    public function testNormalizeKeepsAReferenceThatIsNotUtf8(): void
+    {
+        $this->assertSame("RF18 \xFF539007547034", ReferenceType::normalize("RF18 \xFF539007547034"));
+        $this->assertSame('RF18539007547034', ReferenceType::normalize(" RF18 5390\t0754 7034\n"));
     }
 
     /**

@@ -32,10 +32,16 @@ enum ReferenceType: string
      * Neither reference type allows whitespace (4.2.2, element `Ref`), but a reference is
      * often copied from a printed bill, where it is grouped. Dropping it everywhere, not
      * just at the ends, keeps such a copy from reaching the QR code or being mis-detected.
+     *
+     * A reference that is not valid UTF-8 (4.1.1) is returned as given: it is then
+     * detected as QRR or SCOR and fails that type's check, instead of passing as NON
+     * without its reference.
      */
     public static function normalize(?string $reference): string
     {
-        return preg_replace('/\s+/u', '', $reference ?? '') ?? '';
+        $reference ??= '';
+
+        return preg_replace('/\s+/u', '', $reference) ?? $reference;
     }
 
     /**
