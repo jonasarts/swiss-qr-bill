@@ -7,5 +7,48 @@ parameters:
     paths:
         - src
         - tests
+    # The error surface is part of the API: every method documents, with @throws, the
+    # library's own exceptions.
+    exceptions:
+        check:
+            missingCheckedExceptionInThrows: true
+            tooWideThrowType: true
+        checkedExceptionClasses:
+            - jonasarts\SwissQrBill\Exception\SwissQrBillException
+    ignoreErrors:
+        # Tests let the exceptions reach PHPUnit, which is where they are expected.
+        -
+            identifier: missingType.checkedException
+            path: tests/*
+        # Checked exceptions a callee declares that cannot occur here, by construction:
+        # isValid() returns false unless the reference matches RF, 2 digits, 1-21 of 0-9 A-Z,
+        # so Checksum::mod97() gets only the characters it accepts.
+        -
+            identifier: missingType.checkedException
+            message: '#CreditorReference::isValid\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
+            path: src/CreditorReference.php
+        # isValid() returns false unless the reference is 27 digits, so
+        # Checksum::mod10Recursive() gets only digits.
+        -
+            identifier: missingType.checkedException
+            message: '#QrReference::isValid\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
+            path: src/QrReference.php
+        # error() reaches Checksum::mod97() only after the pattern 2 letters, 2 digits, 5 digits,
+        # 12 of 0-9 A-Z matched.
+        -
+            identifier: missingType.checkedException
+            message: '#Iban::error\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
+            path: src/Iban.php
+        # account() calls Iban::fromString() only after Iban::isValid() accepted the account.
+        -
+            identifier: missingType.checkedException
+            message: '#Validator::account\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
+            path: src/Validator.php
+        # strict() calls Iban::fromString() only after Validator::bill() found no violation,
+        # which includes the account the reference type selects.
+        -
+            identifier: missingType.checkedException
+            message: '#QrBill::strict\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
+            path: src/QrBill.php
     bootstrapFiles:
         - vendor/autoload.php

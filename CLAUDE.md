@@ -22,6 +22,14 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
 - Amounts are integers in centimes (Rappen) — never floats.
 - Throw only the library's own exceptions, under one base interface; never
   `\Exception` itself.
+- Error surface: PHPStan checks `@throws` (`exceptions.check.missingCheckedExceptionInThrows`
+  and `tooWideThrowType: true`; `checkedExceptionClasses`: `SwissQrBillException`).
+  Fix a finding by documenting the exception with `@throws`. Only a checked
+  exception that cannot occur by construction (e.g. `Checksum::mod97()` after a
+  pattern that admits only 0-9 A-Z) gets a scoped `ignoreErrors` entry
+  (identifier `missingType.checkedException`, message, path) with the reason as
+  a comment; tests are exempt as a whole (`path: tests/*`). A predicate
+  (`isValid()`) never documents `@throws`: it answers, it does not throw.
 - Code, identifiers, comments, docs, commits and error messages in English.
 - New tests use PHPUnit attributes. Every new guard is seen failing once
   before it is merged. Where a rule holds over a range (character set, IID

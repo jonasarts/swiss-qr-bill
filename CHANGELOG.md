@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- PHPStan checks the error surface: every method documents, with `@throws`, the
+  `SwissQrBillException`s it throws (`missingCheckedExceptionInThrows`,
+  `tooWideThrowType`). No method's behaviour changed; the five calls whose
+  exception cannot occur (a checksum or `Iban::fromString()` after the input was
+  checked) are listed with the reason in `phpstan.dist.neon`.
+
 ## [1.0.1] - 2026-12-13
 
 ### Fixed
