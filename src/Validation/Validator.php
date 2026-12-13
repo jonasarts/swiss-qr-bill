@@ -2,7 +2,28 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Validation;
+
+use jonasarts\SwissQrBill\Account\AccountRule;
+use jonasarts\SwissQrBill\Account\Iban;
+use jonasarts\SwissQrBill\Internal\Iso3166;
+use jonasarts\SwissQrBill\Mode;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
+use jonasarts\SwissQrBill\Payload;
+use jonasarts\SwissQrBill\QrBill;
+use jonasarts\SwissQrBill\Reference\CreditorReference;
+use jonasarts\SwissQrBill\Reference\QrReference;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
 
 /**
  * The strict checks of a QR-bill, side-effect free: every breach is returned as a
@@ -22,7 +43,7 @@ final class Validator
      * elements (IG 2.3, 4.1.4); TAB is outside the set as well (4.1.1) and is reported
      * with them, as the same clean-up ({@see Text::normalize()}) removes all three.
      */
-    private const LINE_BREAKS = ["\r", "\n", "\t"];
+    private const array LINE_BREAKS = ["\r", "\n", "\t"];
 
     private function __construct()
     {

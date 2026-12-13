@@ -2,9 +2,18 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Iso3166;
+use jonasarts\SwissQrBill\Internal\Iso3166;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Intl\Countries;
 
@@ -14,7 +23,7 @@ use Symfony\Component\Intl\Countries;
  */
 final class Iso3166Test extends TestCase
 {
-    private const FILE = __DIR__.'/../../resources/iso-3166-1-alpha-2.php';
+    private const string FILE = __DIR__.'/../../resources/iso-3166-1-alpha-2.php';
 
     public function testTheListIsWellFormed(): void
     {

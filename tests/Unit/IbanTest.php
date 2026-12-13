@@ -2,11 +2,20 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Checksum;
+use jonasarts\SwissQrBill\Account\Iban;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
-use jonasarts\SwissQrBill\Iban;
+use jonasarts\SwissQrBill\Internal\Checksum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -20,21 +29,21 @@ use Random\Randomizer;
 final class IbanTest extends TestCase
 {
     /** Seed of the pseudo-random sweeps, fixed so a failure can be reproduced. */
-    private const SEED = 20261212;
+    private const int SEED = 20261212;
 
     /** Number of pseudo-random IBANs in each sweep. */
-    private const SWEEP_SIZE = 1000;
+    private const int SWEEP_SIZE = 1000;
 
-    private const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    private const string ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /** FR-MDM FR-9 AK1; also the CH example of the SWIFT IBAN registry. */
-    private const AK1_VALID = 'CH93 0076 2011 6238 5295 7';
+    private const string AK1_VALID = 'CH93 0076 2011 6238 5295 7';
 
     /** The QR-IBAN of the IG examples. */
-    private const IG_QR_IBAN = 'CH44 3199 9123 0008 8901 2';
+    private const string IG_QR_IBAN = 'CH44 3199 9123 0008 8901 2';
 
     /** The LI example of the SWIFT IBAN registry - with letters in the account number. */
-    private const LI_IBAN = 'LI21 0881 0000 2324 013A A';
+    private const string LI_IBAN = 'LI21 0881 0000 2324 013A A';
 
     /**
      * @return iterable<string, array{string, string, bool}>

@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Field;
-use jonasarts\SwissQrBill\Iso3166;
-use jonasarts\SwissQrBill\Validator;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Internal\Iso3166;
+use jonasarts\SwissQrBill\Validation\Field;
+use jonasarts\SwissQrBill\Validation\Validator;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,7 +28,7 @@ final class FieldValidationTest extends TestCase
     /**
      * IG 2.3, 4.2.2: the maximum lengths, written out from the table.
      */
-    private const LIMITS = [
+    private const array LIMITS = [
         'name' => 70,
         'street' => 70,
         'building_number' => 16,

@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Checksum;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 use jonasarts\SwissQrBill\Format;
-use jonasarts\SwissQrBill\QrReference;
+use jonasarts\SwissQrBill\Internal\Checksum;
+use jonasarts\SwissQrBill\Reference\QrReference;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -26,10 +35,10 @@ use Random\Randomizer;
 final class QrReferenceTest extends TestCase
 {
     /** Seed of the pseudo-random sweeps, fixed so a failure can be reproduced. */
-    private const SEED = 20261212;
+    private const int SEED = 20261212;
 
     /** Number of pseudo-random references in each sweep. */
-    private const SWEEP_SIZE = 1000;
+    private const int SWEEP_SIZE = 1000;
 
     /**
      * @return iterable<string, array{string, int}>
@@ -211,6 +220,30 @@ final class QrReferenceTest extends TestCase
             $this->assertSame(str_pad($prefix.$payload, 26, '0', \STR_PAD_LEFT), substr($reference, 0, 26));
             $this->assertTrue(QrReference::isValid($reference), $reference);
         }
+    }
+
+    /**
+     * The public check digit is the 27th digit of every generated reference, computed over
+     * its first 26 (IG 2.3, 4.2.2, element Ref) - swept over the 1 000 seeded references -
+     * and the example of FR-INV BR-15 gives 8.
+     */
+    public function testCheckDigitIsTheLastDigitOfTheReference(): void
+    {
+        foreach ($this->randomReferences() as [, , $reference]) {
+            $this->assertSame((int) $reference[26], QrReference::checkDigit(substr($reference, 0, 26)), $reference);
+        }
+
+        $this->assertSame(8, QrReference::checkDigit('00000000000000012026000042'));
+    }
+
+    /**
+     * The check digit is computed over digits only.
+     */
+    public function testCheckDigitRejectsNonDigits(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        QrReference::checkDigit('12345A');
     }
 
     /**

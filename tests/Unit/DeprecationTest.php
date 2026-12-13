@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\Deprecation;
+use jonasarts\SwissQrBill\Internal\Deprecation;
 use jonasarts\SwissQrBill\Mode;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
 use PHPUnit\Framework\TestCase;
@@ -19,9 +28,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class DeprecationTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH5800791123000889012';
+    private const string IBAN = 'CH5800791123000889012';
 
     public function testTheLenientModeIsDeprecated(): void
     {
@@ -68,7 +77,7 @@ final class DeprecationTest extends TestCase
     {
         foreach ([Deprecation::LENIENT_MODE, Deprecation::TRUNCATED_PARTY, Deprecation::COMBINED_ADDRESS] as $message) {
             $this->assertStringStartsWith('Since jonasarts/swiss-qr-bill 1.0: ', $message);
-            $this->assertStringContainsString('removed in 2.0', $message);
+            $this->assertStringContainsString('removed in 3.0', $message);
             $this->assertStringContainsString('Mode::STRICT', $message);
         }
 

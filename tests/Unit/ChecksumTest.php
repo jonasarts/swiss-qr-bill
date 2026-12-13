@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Checksum;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Checksum;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -16,9 +25,9 @@ use Random\Randomizer;
  */
 final class ChecksumTest extends TestCase
 {
-    private const SEED = 20261212;
+    private const int SEED = 20261212;
 
-    private const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    private const string ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /**
      * Known remainders: an IBAN rearranged per ISO 13616 leaves 1 (FR-MDM AK1 example),

@@ -2,9 +2,24 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Deprecation;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
+use jonasarts\SwissQrBill\Validation\Charset;
+use jonasarts\SwissQrBill\Validation\Validator;
 
 /**
  * The Swiss Payments Code (SPC) payload encoded into the QR code.
@@ -23,44 +38,44 @@ final class Payload
      * Number of lines in a complete payload. No value can add one: {@see line()} writes a
      * line break inside a value as a blank.
      */
-    public const LINE_COUNT = 34;
+    public const int LINE_COUNT = 34;
 
     /**
      * The largest amount a QR-bill carries, in centimes: 999 999 999.99 CHF or EUR
      * (Implementation Guidelines 2.3, 4.2.2, element `Amt`).
      */
-    public const MAX_AMOUNT = 99_999_999_999;
+    public const int MAX_AMOUNT = 99_999_999_999;
 
     /**
      * The default currency.
      */
-    public const CURRENCY = 'CHF';
+    public const string CURRENCY = 'CHF';
 
     /**
      * The currencies a QR-bill may carry (Implementation Guidelines 2.3 and 2.4, 4.2.2,
      * element `Ccy`: "Only CHF and EUR are permitted."). EUR only with a Creditor Reference
      * or without reference (IG 2.4, "Change control"), see {@see Validator::bill()}.
      */
-    public const CURRENCIES = ['CHF', 'EUR'];
+    public const array CURRENCIES = ['CHF', 'EUR'];
 
     /**
      * Fields of the "ultimate creditor" block, unused but positionally required
      * (Implementation Guidelines 2.3, 4.2.2, `UltmtCdtr`).
      */
-    private const ULTIMATE_CREDITOR_LINES = 7;
+    private const int ULTIMATE_CREDITOR_LINES = 7;
 
     /**
      * Lines of one party: the address type, then name, four address lines and country
      * (Implementation Guidelines 2.3, 4.2.2, `AdrTp` to `Ctry`).
      */
-    private const PARTY_LINES = 7;
+    private const int PARTY_LINES = 7;
 
     /**
      * Blank lines closing the payload after the "EPD" trailer: the billing information
      * and the two alternative procedures (Implementation Guidelines 2.3, 4.2.2,
      * `StrdBkgInf`, `AltPmt`), which the library does not fill.
      */
-    private const TRAILING_LINES = 3;
+    private const int TRAILING_LINES = 3;
 
     private function __construct()
     {
@@ -74,7 +89,7 @@ final class Payload
      * given, see {@see line()}.
      *
      * The combined address type K raises a silenced E_USER_DEPRECATED (deprecated since
-     * 1.0, removed in 2.0).
+     * 1.0, removed in 3.0).
      *
      * @param int|null $amount in centimes; null or 0 for an open bill
      *
@@ -160,8 +175,6 @@ final class Payload
      *
      * Every entry point calls this before it builds anything.
      *
-     * @internal
-     *
      * @param int|null $amount in centimes
      *
      * @throws InvalidArgumentException if the amount is negative or above {@see MAX_AMOUNT}
@@ -182,8 +195,6 @@ final class Payload
      *
      * Implementation Guidelines 2.3, 4.2.2, element `Ccy`: "Only CHF and EUR are
      * permitted." The code is compared exactly, as it is encoded.
-     *
-     * @internal
      *
      * @throws InvalidArgumentException if the currency is not one of {@see CURRENCIES}
      */

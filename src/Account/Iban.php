@@ -2,9 +2,20 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Account;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Format;
+use jonasarts\SwissQrBill\Internal\Checksum;
 
 /**
  * The account of a QR-bill: a Swiss or Liechtenstein IBAN, which may be a QR-IBAN.
@@ -17,18 +28,18 @@ use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 final readonly class Iban
 {
     /** The country codes a QR-bill account may have (IG 2.3, 4.2.2, element IBAN). */
-    private const COUNTRY_CODES = ['CH', 'LI'];
+    private const array COUNTRY_CODES = ['CH', 'LI'];
 
     /** The fixed length of a CH or LI IBAN (IG 2.3, 4.2.2, element IBAN). */
-    private const LENGTH = 21;
+    private const int LENGTH = 21;
 
     /**
      * The institution identification range reserved for QR-IBANs (FR-MDM FR-9b:
      * QR-IID 30000-31999).
      */
-    private const QR_IID_MIN = 30000;
+    private const int QR_IID_MIN = 30000;
 
-    private const QR_IID_MAX = 31999;
+    private const int QR_IID_MAX = 31999;
 
     private function __construct(
         /** Normalised: no whitespace, upper case. */

@@ -2,13 +2,22 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
-use jonasarts\SwissQrBill\ReferenceType;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -23,9 +32,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class ReferenceTypeTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH5800791123000889012';
+    private const string IBAN = 'CH5800791123000889012';
 
     /**
      * A Creditor Reference always starts with "RF" (2.12.2); a QR reference is 27 digits
@@ -146,7 +155,7 @@ final class ReferenceTypeTest extends TestCase
 
     /**
      * The bundle builds both parties through its Address DTO, whose country code check
-     * {@see \jonasarts\SwissQrBill\CountryCode} took over, and EsrParty::fromAddress(),
+     * {@see \jonasarts\SwissQrBill\Party\CountryCode} took over, and EsrParty::fromAddress(),
      * which is Party::truncated() with the DTO's fields.
      */
     private function bill(?string $reference): QrBill

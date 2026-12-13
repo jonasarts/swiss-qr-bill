@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Exception;
 
 use InvalidArgumentException;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Validation\Violation;
 
 /**
  * A QR-bill the strict mode rejects, with every rule it breaks (E-QB4: a list of
@@ -15,7 +24,7 @@ use jonasarts\SwissQrBill\Violation;
  * library's other rejections of input it extends the SPL {@see InvalidArgumentException}
  * (the global class imported above, not the final sibling of the same name).
  */
-final class InvalidQrBill extends InvalidArgumentException implements SwissQrBillException
+final class InvalidQrBillException extends InvalidArgumentException implements SwissQrBillException
 {
     /**
      * @param list<Violation> $violations every breach, in the order the checks found them

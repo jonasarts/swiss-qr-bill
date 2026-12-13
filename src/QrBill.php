@@ -2,10 +2,26 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill;
 
+use jonasarts\SwissQrBill\Account\Iban;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
-use jonasarts\SwissQrBill\Exception\InvalidQrBill;
+use jonasarts\SwissQrBill\Exception\InvalidQrBillException;
+use jonasarts\SwissQrBill\Internal\Deprecation;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
+use jonasarts\SwissQrBill\Reference\CreditorReference;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
+use jonasarts\SwissQrBill\Validation\Validator;
 
 /**
  * A QR-bill with every value already brought into the form the payload and the printed
@@ -21,13 +37,13 @@ final readonly class QrBill
      * Limit of the unstructured message (Implementation Guidelines 2.3, 4.2.2, `Ustrd`:
      * maximum 140 characters).
      */
-    private const MAX_SUBJECT = 140;
+    private const int MAX_SUBJECT = 140;
 
     /**
      * The trim marker, Basic Latin and therefore within the permitted character set
      * (Implementation Guidelines 2.3, 4.1.1).
      */
-    private const ELLIPSIS = '...';
+    private const string ELLIPSIS = '...';
 
     private function __construct(
         public AddressType $addressType,
@@ -54,13 +70,13 @@ final readonly class QrBill
      * Build a bill in one of two modes (E-QB4).
      *
      * {@see Mode::STRICT}: {@see Validator::bill()} checks every argument; any breach
-     * throws {@see InvalidQrBill} with the full list, otherwise the values are taken as
+     * throws {@see InvalidQrBillException} with the full list, otherwise the values are taken as
      * given - only the whitespace of the reference and the IBAN is removed and the IBAN
      * and a Creditor Reference are upper-cased, the forms in which both are encoded
      * (IG 2.3, 4.2.2, `IBAN`, `Ref`; ISO 11649). An
      * empty debtor ({@see Party::isEmpty()}) is encoded as an empty group.
      *
-     * {@see Mode::LENIENT} (deprecated, the default until 2.0): the behaviour of
+     * {@see Mode::LENIENT} (deprecated, the default until 3.0): the behaviour of
      * `tcpdf2-bundle` 8.5.1 - the message is trimmed and cut to 140 characters, nothing
      * else is checked but the amount range and the currency.
      *
@@ -68,7 +84,7 @@ final readonly class QrBill
      * @param string   $currency "CHF" or "EUR" (Implementation Guidelines 2.3, 4.2.2, `Ccy`); a
      *                           QR reference only with CHF (IG 2.4, 2.12.1; strict mode)
      *
-     * @throws InvalidQrBill            in strict mode, if any rule is broken
+     * @throws InvalidQrBillException   in strict mode, if any rule is broken
      * @throws InvalidArgumentException in lenient mode, if the amount is out of range or the currency is neither CHF nor EUR
      */
     public static function create(
@@ -169,7 +185,7 @@ final readonly class QrBill
     /**
      * The strict mode (E-QB4): check everything, change nothing.
      *
-     * @throws InvalidQrBill if any rule is broken
+     * @throws InvalidQrBillException if any rule is broken
      */
     private static function strict(
         AddressType $addressType,
@@ -184,7 +200,7 @@ final readonly class QrBill
     ): self {
         $violations = Validator::bill($addressType, $recipient, $sender, $qrIban, $iban, $amount, $reference, $subject, $currency);
         if ([] !== $violations) {
-            throw new InvalidQrBill($violations);
+            throw new InvalidQrBillException($violations);
         }
 
         $referenceType = ReferenceType::detect($reference);

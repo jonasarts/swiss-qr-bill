@@ -2,7 +2,16 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Validation;
 
 /**
  * The characters a Swiss QR Code may contain.
@@ -22,7 +31,7 @@ final class Charset
      * The permitted code points as inclusive ranges, in the order IG 2.3, 4.1.1 lists
      * them.
      */
-    private const RANGES = [
+    private const array RANGES = [
         [0x0020, 0x007E], // Basic Latin
         [0x00A0, 0x00FF], // Latin-1 Supplement
         [0x0100, 0x017F], // Latin Extended-A
@@ -34,7 +43,7 @@ final class Charset
      * Characters per chunk in {@see characters()}: a list of this many short strings is
      * all that is held at a time.
      */
-    private const CHUNK = 1024;
+    private const int CHUNK = 1024;
 
     private function __construct()
     {

@@ -2,34 +2,43 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use InvalidArgumentException;
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\CreditorReference;
-use jonasarts\SwissQrBill\Exception\InvalidQrBill;
+use jonasarts\SwissQrBill\Exception\InvalidQrBillException;
 use jonasarts\SwissQrBill\Exception\SwissQrBillException;
 use jonasarts\SwissQrBill\Mode;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
-use jonasarts\SwissQrBill\Validator;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Reference\CreditorReference;
+use jonasarts\SwissQrBill\Validation\Validator;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * QrBill::create() in Mode::STRICT (E-QB4, QB.5 §1): a bill whose payload is valid by the
- * Implementation Guidelines, or InvalidQrBill with every violation - the data is never
+ * Implementation Guidelines, or InvalidQrBillException with every violation - the data is never
  * changed.
  */
 final class StrictModeTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH5800791123000889012';
+    private const string IBAN = 'CH5800791123000889012';
 
-    private const QRR = '210000000003139471430009017';
+    private const string QRR = '210000000003139471430009017';
 
     /**
      * The same valid input yields the identical payload and print forms in both modes
@@ -184,9 +193,9 @@ final class StrictModeTest extends TestCase
     {
         try {
             QrBill::create($addressType, $creditor, $debtor, self::QR_IBAN, $iban, $amount, $reference, null, Mode::STRICT);
-            $this->fail('InvalidQrBill expected');
-        } catch (InvalidQrBill $invalidQrBill) {
-            $this->assertSame([[$field, $code]], array_map(static fn (Violation $violation): array => [$violation->field, $violation->code], $invalidQrBill->violations));
+            $this->fail('InvalidQrBillException expected');
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            $this->assertSame([[$field, $code]], array_map(static fn (Violation $violation): array => [$violation->field, $violation->code], $invalidQrBillException->violations));
         }
     }
 
@@ -216,13 +225,13 @@ final class StrictModeTest extends TestCase
 
         try {
             QrBill::create(...[...$arguments, Mode::STRICT]);
-            $this->fail('InvalidQrBill expected');
-        } catch (InvalidQrBill $invalidQrBill) {
-            $this->assertEquals(Validator::bill(...$arguments), $invalidQrBill->violations);
-            $this->assertCount(8, $invalidQrBill->violations);
-            $this->assertInstanceOf(SwissQrBillException::class, $invalidQrBill);
-            $this->assertInstanceOf(InvalidArgumentException::class, $invalidQrBill);
-            $this->assertStringStartsWith('The QR-bill breaks 8 rule(s): address_type [address_type]', $invalidQrBill->getMessage());
+            $this->fail('InvalidQrBillException expected');
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            $this->assertEquals(Validator::bill(...$arguments), $invalidQrBillException->violations);
+            $this->assertCount(8, $invalidQrBillException->violations);
+            $this->assertInstanceOf(SwissQrBillException::class, $invalidQrBillException);
+            $this->assertInstanceOf(InvalidArgumentException::class, $invalidQrBillException);
+            $this->assertStringStartsWith('The QR-bill breaks 8 rule(s): address_type [address_type]', $invalidQrBillException->getMessage());
         }
     }
 
@@ -234,9 +243,9 @@ final class StrictModeTest extends TestCase
     {
         try {
             QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, -1, self::QRR, null, Mode::STRICT, 'USD');
-            $this->fail('InvalidQrBill expected');
-        } catch (InvalidQrBill $invalidQrBill) {
-            $this->assertSame(['amount', 'currency'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBill->violations));
+            $this->fail('InvalidQrBillException expected');
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            $this->assertSame(['amount', 'currency'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBillException->violations));
         }
     }
 
@@ -255,9 +264,9 @@ final class StrictModeTest extends TestCase
 
         try {
             QrBill::create(AddressType::STRUCTURED, self::creditor(), self::debtor(), self::QR_IBAN, self::IBAN, 199700, self::QRR, null, Mode::STRICT, 'EUR');
-            $this->fail('InvalidQrBill expected');
-        } catch (InvalidQrBill $invalidQrBill) {
-            $this->assertSame(['reference'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBill->violations));
+            $this->fail('InvalidQrBillException expected');
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            $this->assertSame(['reference'], array_map(static fn (Violation $violation): string => $violation->code, $invalidQrBillException->violations));
         }
     }
 
@@ -273,8 +282,8 @@ final class StrictModeTest extends TestCase
     {
         try {
             $this->create(Mode::STRICT, $debtor, $amount, $reference, $subject);
-        } catch (InvalidQrBill $invalidQrBill) {
-            return array_map(static fn (Violation $violation): array => [$violation->field, $violation->code], $invalidQrBill->violations);
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            return array_map(static fn (Violation $violation): array => [$violation->field, $violation->code], $invalidQrBillException->violations);
         }
 
         return [];

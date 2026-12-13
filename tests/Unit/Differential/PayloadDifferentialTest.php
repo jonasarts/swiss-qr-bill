@@ -2,16 +2,25 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit\Differential;
 
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\Exception\InvalidQrBill;
-use jonasarts\SwissQrBill\Notice;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Exception\InvalidQrBillException;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
-use jonasarts\SwissQrBill\QrReference;
-use jonasarts\SwissQrBill\Validator;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Reference\QrReference;
+use jonasarts\SwissQrBill\Validation\Notice;
+use jonasarts\SwissQrBill\Validation\Validator;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Each bill is built with both libraries - ours in Mode::STRICT - and the payloads are
  * compared after normalising the line separator only. Every expected difference is named
- * by its id in docs/differences-to-sprain.md, with the IG citation that justifies our
+ * by its id in docs/06-differences-to-sprain.md, with the IG citation that justifies our
  * behaviour; a bill our strict mode rejects also records what sprain does with it
  * (rejects, keeps or changes the value). A sprain release that changes any of this turns
  * the test red - the cue to revisit the document.
@@ -31,26 +40,26 @@ use PHPUnit\Framework\TestCase;
 #[Group('differential')]
 final class PayloadDifferentialTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH5800791123000889012';
+    private const string IBAN = 'CH5800791123000889012';
 
-    private const QRR = '210000000003139471430009017';
+    private const string QRR = '210000000003139471430009017';
 
-    private const SCOR = 'RF18539007547034';
+    private const string SCOR = 'RF18539007547034';
 
     /**
      * The three status-A elements after the trailer EPD (`StrdBkgInf`, `AltPmt` twice),
      * which we write as empty lines and sprain omits - difference D1.
      */
-    private const TRAILING_ADDITIONAL_ELEMENTS = "\n\n\n";
+    private const string TRAILING_ADDITIONAL_ELEMENTS = "\n\n\n";
 
     /**
      * The minimum size of the matrix of bills both libraries accept (QB.6 §4.2).
      */
-    private const MIN_ACCEPTED_BILLS = 40;
+    private const int MIN_ACCEPTED_BILLS = 40;
 
-    private const DIFFERENCES_DOCUMENT = __DIR__.'/../../../docs/differences-to-sprain.md';
+    private const string DIFFERENCES_DOCUMENT = __DIR__.'/../../../docs/06-differences-to-sprain.md';
 
     #[DataProvider('matrix')]
     public function testPayloadAgainstSprain(BillCase $case): void
@@ -147,7 +156,7 @@ final class PayloadDifferentialTest extends TestCase
     }
 
     /**
-     * Every difference the matrix names is described in docs/differences-to-sprain.md, and
+     * Every difference the matrix names is described in docs/06-differences-to-sprain.md, and
      * every difference described there is exercised here.
      */
     public function testEveryDifferenceIsDocumentedAndExercised(): void
@@ -376,8 +385,8 @@ final class PayloadDifferentialTest extends TestCase
     {
         try {
             $case->ours();
-        } catch (InvalidQrBill $invalidQrBill) {
-            $this->assertSame($case->violations, $this->codes($invalidQrBill->violations));
+        } catch (InvalidQrBillException $invalidQrBillException) {
+            $this->assertSame($case->violations, $this->codes($invalidQrBillException->violations));
 
             return;
         }

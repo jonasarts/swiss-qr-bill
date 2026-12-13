@@ -2,13 +2,22 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AccountRule;
-use jonasarts\SwissQrBill\Checksum;
-use jonasarts\SwissQrBill\Iban;
-use jonasarts\SwissQrBill\ReferenceType;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Account\AccountRule;
+use jonasarts\SwissQrBill\Account\Iban;
+use jonasarts\SwissQrBill\Internal\Checksum;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -18,9 +27,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class AccountRuleTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH9300762011623852957';
+    private const string IBAN = 'CH9300762011623852957';
 
     /**
      * QRR requires a QR-IBAN, SCOR and NON do not (IG 2.3, 4.2.2, element Tp; 2.12.2).

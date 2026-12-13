@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
 use PHPUnit\Framework\TestCase;
@@ -25,17 +34,17 @@ use PHPUnit\Framework\TestCase;
  */
 final class PayloadLineBreakTest extends TestCase
 {
-    private const QR_IBAN = 'CH4431999123000889012';
+    private const string QR_IBAN = 'CH4431999123000889012';
 
-    private const IBAN = 'CH5800791123000889012';
+    private const string IBAN = 'CH5800791123000889012';
 
-    private const QRR = '210000000003139471430009017';
+    private const string QRR = '210000000003139471430009017';
 
     /**
      * Byte sequences that are not UTF-8: a byte that never occurs in UTF-8, a lead byte
      * without its continuation, an overlong line feed and an encoded surrogate.
      */
-    private const INVALID_UTF8 = [
+    private const array INVALID_UTF8 = [
         'byte FF' => "\xFF",
         'truncated sequence' => "\xE2\x80",
         'overlong line feed' => "\xC0\x8A",

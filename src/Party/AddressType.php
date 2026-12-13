@@ -2,7 +2,19 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Party;
+
+use jonasarts\SwissQrBill\Payload;
+use jonasarts\SwissQrBill\QrBill;
 
 /**
  * The address type used for both parties of a QR-bill.
@@ -26,7 +38,7 @@ enum AddressType: string
      * Decision E-QB3 (prerequisite QB, README §6): accepted in the lenient mode only, for
      * existing data; the strict mode reports it as `address_type`.
      *
-     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT (with {@see STRUCTURED}).
+     * @deprecated since 1.0, removed in 3.0 — use Mode::STRICT (with {@see STRUCTURED}).
      *             {@see Party::combined()}, {@see QrBill::create()} and
      *             {@see Payload::build()} raise a silenced E_USER_DEPRECATED for it.
      */

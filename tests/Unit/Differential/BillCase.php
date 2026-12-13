@@ -2,14 +2,23 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit\Differential;
 
-use jonasarts\SwissQrBill\AddressType;
 use jonasarts\SwissQrBill\Mode;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
-use jonasarts\SwissQrBill\ReferenceType;
+use jonasarts\SwissQrBill\Reference\ReferenceType;
 use Sprain\SwissQrBill\DataGroup\Element\AdditionalInformation;
 use Sprain\SwissQrBill\DataGroup\Element\CreditorInformation;
 use Sprain\SwissQrBill\DataGroup\Element\PaymentAmountInformation;
@@ -22,25 +31,25 @@ use Sprain\SwissQrBill\QrBill as SprainQrBill;
  * Mode::STRICT and once with sprain/swiss-qr-bill (dev dependency, used only through its
  * public API), plus what each library is expected to do with it.
  *
- * Every expected difference is described in docs/differences-to-sprain.md, under the id
+ * Every expected difference is described in docs/06-differences-to-sprain.md, under the id
  * given in {@see $difference}.
  */
 final readonly class BillCase
 {
     /** sprain writes the same payload (apart from difference D1, the trailing A elements). */
-    public const SPRAIN_SAME = 'same';
+    public const string SPRAIN_SAME = 'same';
 
     /** sprain refuses the bill: isValid() is false. */
-    public const SPRAIN_REJECTS = 'rejects';
+    public const string SPRAIN_REJECTS = 'rejects';
 
     /** sprain builds the bill and writes {@see $probe} as one payload line, unchanged. */
-    public const SPRAIN_KEEPS = 'keeps';
+    public const string SPRAIN_KEEPS = 'keeps';
 
     /**
      * sprain builds the bill but changes the value: no payload line equals {@see $probe};
      * {@see $sprainWrites} is the line it writes instead.
      */
-    public const SPRAIN_CHANGES = 'changes';
+    public const string SPRAIN_CHANGES = 'changes';
 
     /**
      * @param list<string> $violations   the violation codes our strict mode reports, in order;
@@ -48,7 +57,7 @@ final readonly class BillCase
      * @param string       $sprain       one of the SPRAIN_* constants
      * @param string|null  $probe        the value whose fate {@see SPRAIN_KEEPS} and
      *                                   {@see SPRAIN_CHANGES} describe
-     * @param string|null  $difference   the id in docs/differences-to-sprain.md
+     * @param string|null  $difference   the id in docs/06-differences-to-sprain.md
      * @param string|null  $sprainWrites the line sprain writes in place of {@see $probe}
      *                                   ({@see SPRAIN_CHANGES})
      * @param string|null  $oursWrites   the line {@see oursUnchecked()} writes in place of

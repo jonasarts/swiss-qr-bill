@@ -2,16 +2,25 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AddressType;
-use jonasarts\SwissQrBill\CreditorReference;
-use jonasarts\SwissQrBill\Exception\InvalidQrBill;
+use jonasarts\SwissQrBill\Exception\InvalidQrBillException;
 use jonasarts\SwissQrBill\Mode;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Reference\CreditorReference;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -25,11 +34,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class SixSamplesTest extends TestCase
 {
-    private const FIXTURES = __DIR__.'/../fixtures/six-samples/';
+    private const string FIXTURES = __DIR__.'/../fixtures/six-samples/';
 
-    private const EXAMPLE_4_IBAN = 'CH5800791123000889012';
+    private const string EXAMPLE_4_IBAN = 'CH5800791123000889012';
 
-    private const EXAMPLE_4_REFERENCE = 'RF720191230100405JSH0438';
+    private const string EXAMPLE_4_REFERENCE = 'RF720191230100405JSH0438';
 
     /**
      * The elements after the trailer EPD: billing information and the two alternative
@@ -109,10 +118,10 @@ final class SixSamplesTest extends TestCase
         try {
             self::bill($creditor, $debtor, self::EXAMPLE_4_IBAN, 211_00, self::EXAMPLE_4_REFERENCE, null);
             $this->fail('The strict mode accepts the Creditor Reference of IG example 4.');
-        } catch (InvalidQrBill $invalidQrBill) {
+        } catch (InvalidQrBillException $invalidQrBillException) {
             $this->assertSame(
                 ['reference:'.Violation::REFERENCE],
-                array_map(static fn (Violation $violation): string => $violation->field.':'.$violation->code, $invalidQrBill->violations),
+                array_map(static fn (Violation $violation): string => $violation->field.':'.$violation->code, $invalidQrBillException->violations),
             );
         }
 

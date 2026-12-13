@@ -1,5 +1,4 @@
-Differences to sprain/swiss-qr-bill
-===================================
+# Differences to sprain/swiss-qr-bill
 
 `tests/Unit/Differential/PayloadDifferentialTest.php` (PHPUnit group `differential`,
 part of `composer test`) builds a matrix of bills with this library in strict mode and
@@ -15,8 +14,7 @@ the test red.
 
 Checked against sprain/swiss-qr-bill v5.5.1 on 2026-12-12.
 
-Summary
--------
+## Summary
 
 | Id | Data | This library (strict) | sprain 5.5 |
 |---|---|---|---|
@@ -41,8 +39,7 @@ reference (removed); an empty debtor (seven empty lines in strict mode). The len
 (deprecated) writes `S` and `CH` for an empty debtor, as `tcpdf2-bundle` 8.5.1 did. The
 differential test covers only the strict mode.
 
-Differences
------------
+## Differences
 
 ### D1 Trailing status-A elements after the trailer
 

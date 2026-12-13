@@ -2,7 +2,19 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Account;
+
+use jonasarts\SwissQrBill\Reference\ReferenceType;
+use jonasarts\SwissQrBill\Validation\Violation;
 
 /**
  * The rule tying the account to the reference type: a QR reference is settled through a
@@ -17,10 +29,10 @@ namespace jonasarts\SwissQrBill;
 final class AccountRule
 {
     /** The field a breach of this rule is reported for. */
-    public const FIELD = 'account';
+    public const string FIELD = 'account';
 
     /** The stable code of a breach of this rule. */
-    public const CODE = Violation::ACCOUNT;
+    public const string CODE = Violation::ACCOUNT;
 
     private function __construct()
     {

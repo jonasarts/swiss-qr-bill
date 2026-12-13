@@ -2,7 +2,7 @@ parameters:
     level: max
     # the supported range, so syntax newer than the floor is reported
     phpVersion:
-        min: 80200
+        min: 80300
         max: 80500
     paths:
         - src
@@ -26,24 +26,24 @@ parameters:
         -
             identifier: missingType.checkedException
             message: '#CreditorReference::isValid\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
-            path: src/CreditorReference.php
+            path: src/Reference/CreditorReference.php
         # isValid() returns false unless the reference is 27 digits, so
         # Checksum::mod10Recursive() gets only digits.
         -
             identifier: missingType.checkedException
             message: '#QrReference::isValid\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
-            path: src/QrReference.php
+            path: src/Reference/QrReference.php
         # error() reaches Checksum::mod97() only after the pattern 2 letters, 2 digits, 5 digits,
         # 12 of 0-9 A-Z matched.
         -
             identifier: missingType.checkedException
             message: '#Iban::error\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
-            path: src/Iban.php
+            path: src/Account/Iban.php
         # account() calls Iban::fromString() only after Iban::isValid() accepted the account.
         -
             identifier: missingType.checkedException
             message: '#Validator::account\(\) throws checked exception jonasarts\\SwissQrBill\\Exception\\InvalidArgumentException#'
-            path: src/Validator.php
+            path: src/Validation/Validator.php
         # strict() calls Iban::fromString() only after Validator::bill() found no violation,
         # which includes the account the reference type selects.
         -

@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
-use jonasarts\SwissQrBill\Exception\InvalidQrBill;
+use jonasarts\SwissQrBill\Exception\InvalidQrBillException;
 use jonasarts\SwissQrBill\Exception\SwissQrBillException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -19,7 +28,7 @@ use SplFileInfo;
  */
 final class ExceptionContractTest extends TestCase
 {
-    private const SRC = __DIR__.'/../../src';
+    private const string SRC = __DIR__.'/../../src';
 
     /**
      * The library's InvalidArgumentException is caught as the base interface and, as
@@ -38,7 +47,7 @@ final class ExceptionContractTest extends TestCase
      */
     public function testInvalidQrBillImplementsTheBaseInterface(): void
     {
-        $exception = new ReflectionClass(InvalidQrBill::class);
+        $exception = new ReflectionClass(InvalidQrBillException::class);
 
         $this->assertTrue($exception->implementsInterface(SwissQrBillException::class));
         $this->assertTrue($exception->isSubclassOf(\InvalidArgumentException::class));

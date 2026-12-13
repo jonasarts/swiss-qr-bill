@@ -2,9 +2,20 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Reference;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Format;
+use jonasarts\SwissQrBill\Internal\Checksum;
 
 /**
  * The Creditor Reference (SCOR) per ISO 11649: "RF", two check digits per ISO 7064
@@ -14,12 +25,12 @@ use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 final class CreditorReference
 {
     /** The fixed start of every Creditor Reference (ISO 11649). */
-    private const PREFIX = 'RF';
+    private const string PREFIX = 'RF';
 
     /** Shortest and longest payload after "RF" and the check digits (ISO 11649). */
-    private const PAYLOAD_MIN_LENGTH = 1;
+    private const int PAYLOAD_MIN_LENGTH = 1;
 
-    private const PAYLOAD_MAX_LENGTH = 21;
+    private const int PAYLOAD_MAX_LENGTH = 21;
 
     private function __construct()
     {

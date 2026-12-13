@@ -2,9 +2,19 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Reference;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Checksum;
 
 /**
  * The QR reference (QRR): 27 digits, the last one a Modulo 10 recursive check digit
@@ -13,10 +23,10 @@ use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 final class QrReference
 {
     /** Length of a QR reference, check digit included (IG 2.3, 4.2.2, element `Ref`). */
-    public const LENGTH = 27;
+    public const int LENGTH = 27;
 
     /** Length of the part the check digit is computed over (IG 2.3, 4.2.2, element `Ref`). */
-    private const PAYLOAD_LENGTH = 26;
+    private const int PAYLOAD_LENGTH = 26;
 
     private function __construct()
     {
@@ -68,6 +78,22 @@ final class QrReference
         $number = str_pad($number, self::PAYLOAD_LENGTH, '0', \STR_PAD_LEFT);
 
         return $number.Checksum::mod10Recursive($number);
+    }
+
+    /**
+     * The Modulo 10 recursive check digit of a digit string: the 27th digit of a QR
+     * reference, computed over the first 26 (IG 2.3, 4.2.2, element `Ref`; FR-INV BR-15).
+     *
+     * For code that assembles the reference itself; {@see generate()} pads, checks and
+     * appends the digit in one step.
+     *
+     * @param string $digits digits only
+     *
+     * @throws InvalidArgumentException if $digits contains anything but the digits 0-9
+     */
+    public static function checkDigit(string $digits): int
+    {
+        return Checksum::mod10Recursive($digits);
     }
 
     /**

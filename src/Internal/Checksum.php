@@ -2,7 +2,16 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Internal;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 
@@ -16,13 +25,13 @@ final class Checksum
     /**
      * Carry table of the recursive Modulo 10 algorithm.
      */
-    private const MOD10_TABLE = [0, 9, 4, 6, 8, 2, 7, 1, 3, 5];
+    private const array MOD10_TABLE = [0, 9, 4, 6, 8, 2, 7, 1, 3, 5];
 
     /**
      * The characters of ISO 7064 MOD 97-10 as used by ISO 11649 and ISO 13616; the
      * position is the value (A = 10 ... Z = 35).
      */
-    private const MOD97_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    private const string MOD97_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     private function __construct()
     {

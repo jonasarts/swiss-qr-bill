@@ -2,11 +2,20 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\AddressType;
 use jonasarts\SwissQrBill\Mode;
-use jonasarts\SwissQrBill\Party;
+use jonasarts\SwissQrBill\Party\AddressType;
+use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
 use jonasarts\SwissQrBill\QrBill;
 use PHPUnit\Framework\TestCase;
@@ -27,7 +36,7 @@ final class LocaleIndependenceTest extends TestCase
     /**
      * Locales with a decimal comma, tried in order (not de_CH: its decimal point is ".").
      */
-    private const COMMA_LOCALES = ['de_DE.UTF-8', 'fr_FR.UTF-8', 'fr_CH.UTF-8', 'de_DE', 'fr_FR'];
+    private const array COMMA_LOCALES = ['de_DE.UTF-8', 'fr_FR.UTF-8', 'fr_CH.UTF-8', 'de_DE', 'fr_FR'];
 
     private string $previous = 'C';
 

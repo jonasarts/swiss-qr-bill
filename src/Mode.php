@@ -2,7 +2,19 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill;
+
+use jonasarts\SwissQrBill\Validation\Validator;
+use jonasarts\SwissQrBill\Validation\Violation;
 
 /**
  * How strictly a QR-bill is checked against the Implementation Guidelines.
@@ -17,7 +29,7 @@ enum Mode
      * and marked with "...", the character set is not checked, and the combined address
      * type is still accepted.
      *
-     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT. Every
+     * @deprecated since 1.0, removed in 3.0 — use Mode::STRICT. Every
      *             {@see QrBill::create()} in this mode raises a silenced E_USER_DEPRECATED.
      */
     case LENIENT;
@@ -25,7 +37,7 @@ enum Mode
     /**
      * The Implementation Guidelines, no less (E-QB4): {@see QrBill::create()} either returns
      * a bill whose payload is valid or throws
-     * {@see Exception\InvalidQrBill} with every {@see Violation} {@see Validator::bill()}
+     * {@see Exception\InvalidQrBillException} with every {@see Violation} {@see Validator::bill()}
      * finds. No value is cut, replaced or trimmed.
      */
     case STRICT;

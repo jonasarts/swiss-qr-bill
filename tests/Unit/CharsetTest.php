@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Charset;
-use jonasarts\SwissQrBill\Field;
-use jonasarts\SwissQrBill\Validator;
-use jonasarts\SwissQrBill\Violation;
+use jonasarts\SwissQrBill\Validation\Charset;
+use jonasarts\SwissQrBill\Validation\Field;
+use jonasarts\SwissQrBill\Validation\Validator;
+use jonasarts\SwissQrBill\Validation\Violation;
 use PHPUnit\Framework\TestCase;
 
 /**

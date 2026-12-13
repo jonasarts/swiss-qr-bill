@@ -2,11 +2,20 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
-use jonasarts\SwissQrBill\Checksum;
-use jonasarts\SwissQrBill\CreditorReference;
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Checksum;
+use jonasarts\SwissQrBill\Reference\CreditorReference;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -19,12 +28,12 @@ use Random\Randomizer;
 final class CreditorReferenceTest extends TestCase
 {
     /** Seed of the pseudo-random sweeps, fixed so a failure can be reproduced. */
-    private const SEED = 20261212;
+    private const int SEED = 20261212;
 
     /** Number of pseudo-random references in each sweep. */
-    private const SWEEP_SIZE = 1000;
+    private const int SWEEP_SIZE = 1000;
 
-    private const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    private const string ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /**
      * @return iterable<string, array{string, string}>

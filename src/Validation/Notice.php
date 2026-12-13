@@ -2,7 +2,16 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Validation;
 
 /**
  * A hint about a bill that is valid but may lose data on its way to the creditor - never
@@ -24,7 +33,7 @@ final readonly class Notice
      * guaranteed for payments in EUR." (5.1.4, with footnote 4: EUR as SEPA Credit
      * Transfer by November 2027 at the latest).
      */
-    public const EUR_DEBTOR_ADDRESS = 'eur_debtor_address';
+    public const string EUR_DEBTOR_ADDRESS = 'eur_debtor_address';
 
     /**
      * A bill in EUR with a message next to a structured reference: "Supplementary
@@ -33,7 +42,7 @@ final readonly class Notice
      * structured reference, the transfer to the creditor in EUR is not always guaranteed"
      * (4.3.3, with footnote 3).
      */
-    public const EUR_MESSAGE_WITH_REFERENCE = 'eur_message_with_reference';
+    public const string EUR_MESSAGE_WITH_REFERENCE = 'eur_message_with_reference';
 
     public function __construct(
         /** What the hint is about, e.g. "debtor" or "message". */

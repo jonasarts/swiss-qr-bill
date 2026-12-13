@@ -2,9 +2,19 @@
 
 declare(strict_types=1);
 
-namespace jonasarts\SwissQrBill;
+/*
+ * This file is part of the jonasarts/swiss-qr-bill package.
+ *
+ * (c) Jonas Hauser <symfony@jonasarts.com>
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace jonasarts\SwissQrBill\Party;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Deprecation;
 
 /**
  * One party of a QR-bill - the creditor or the debtor.
@@ -27,23 +37,23 @@ final readonly class Party
      * "maximum 35". A value that would exceed its limit is cut and marked with an
      * ellipsis, which is counted against the limit.
      */
-    private const MAX_NAME = 70;
+    private const int MAX_NAME = 70;
 
-    private const MAX_ADDRESS_LINE = 70;
+    private const int MAX_ADDRESS_LINE = 70;
 
-    private const MAX_STREET = 70;
+    private const int MAX_STREET = 70;
 
-    private const MAX_BUILDING_NUMBER = 16;
+    private const int MAX_BUILDING_NUMBER = 16;
 
-    private const MAX_POSTAL_CODE = 16;
+    private const int MAX_POSTAL_CODE = 16;
 
-    private const MAX_CITY = 35;
+    private const int MAX_CITY = 35;
 
     /**
      * The trim marker. It is Basic Latin and therefore within the permitted character set
      * (Implementation Guidelines 2.3, 4.1.1).
      */
-    private const ELLIPSIS = '...';
+    private const string ELLIPSIS = '...';
 
     public function __construct(
         public string $name,
@@ -94,7 +104,7 @@ final readonly class Party
      * The values are taken as-is; a missing one becomes the empty string. The country code
      * is checked and upper-cased by {@see CountryCode}.
      *
-     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT with {@see structured()}.
+     * @deprecated since 1.0, removed in 3.0 — use Mode::STRICT with {@see structured()}.
      *             Every call raises a silenced E_USER_DEPRECATED.
      *
      * @throws InvalidArgumentException if the country code is not two letters
@@ -127,7 +137,7 @@ final readonly class Party
      *
      * Lenient mode only: the strict mode never cuts a value but reports it as `too_long`.
      *
-     * @deprecated since 1.0, removed in 2.0 — use Mode::STRICT. Every call raises a
+     * @deprecated since 1.0, removed in 3.0 — use Mode::STRICT. Every call raises a
      *             silenced E_USER_DEPRECATED.
      */
     public static function truncated(
