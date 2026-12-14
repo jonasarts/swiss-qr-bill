@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace jonasarts\SwissQrBill\Validation;
 
+use jonasarts\SwissQrBill\Internal\CharacterScan;
+
 /**
  * The characters a Swiss QR Code may contain.
  *
@@ -28,18 +30,6 @@ namespace jonasarts\SwissQrBill\Validation;
 final class Charset
 {
     /**
-     * The permitted code points as inclusive ranges, in the order IG 2.3, 4.1.1 lists
-     * them.
-     */
-    private const array RANGES = [
-        [0x0020, 0x007E], // Basic Latin
-        [0x00A0, 0x00FF], // Latin-1 Supplement
-        [0x0100, 0x017F], // Latin Extended-A
-        [0x0218, 0x021B], // Ș ș Ț ț - S and T with comma below
-        [0x20AC, 0x20AC], // € - euro sign
-    ];
-
-    /**
      * Characters per chunk in {@see characters()}: a list of this many short strings is
      * all that is held at a time.
      */
@@ -54,13 +44,7 @@ final class Charset
      */
     public static function isAllowed(int $codePoint): bool
     {
-        foreach (self::RANGES as [$first, $last]) {
-            if ($codePoint >= $first && $codePoint <= $last) {
-                return true;
-            }
-        }
-
-        return false;
+        return CharacterScan::isAllowed($codePoint);
     }
 
     /**
@@ -70,17 +54,9 @@ final class Charset
      */
     public static function isValid(string $value): bool
     {
-        if (!mb_check_encoding($value, 'UTF-8')) {
-            return false;
-        }
+        ['lineBreak' => $lineBreak, 'outside' => $outside] = CharacterScan::scan($value);
 
-        foreach (self::characters($value) as $character) {
-            if (!self::isAllowedCharacter($character)) {
-                return false;
-            }
-        }
-
-        return true;
+        return null === $lineBreak && null === $outside;
     }
 
     /**
@@ -117,6 +93,6 @@ final class Charset
             return false;
         }
 
-        return self::isAllowed(mb_ord($character, 'UTF-8'));
+        return CharacterScan::isAllowed(mb_ord($character, 'UTF-8'));
     }
 }

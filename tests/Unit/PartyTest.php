@@ -94,6 +94,30 @@ final class PartyTest extends TestCase
         $this->assertSame($exactly70, $party->name);
     }
 
+    /**
+     * Every field, swept over lengths 0 to its limit + 2 with characters of one, two and
+     * three bytes: up to the limit the value is kept, beyond it the value is cut to the
+     * limit, ending in "...". The limits are written out from IG 2.3, 4.2.2: Name, Street
+     * and the free-form address lines 70, Building number and Postal code 16, Town 35.
+     */
+    public function testEveryFieldIsCutAtItsOwnLimit(): void
+    {
+        $limits = ['name' => 70, 'addressLine1' => 70, 'addressLine2' => 70, 'street' => 70, 'buildingNumber' => 16, 'postalCode' => 16, 'city' => 35];
+
+        foreach ($limits as $field => $limit) {
+            foreach (['a', 'ä', '€'] as $character) {
+                for ($length = 0; $length <= $limit + 2; ++$length) {
+                    $value = str_repeat($character, $length);
+                    $fields = [...array_fill_keys(array_keys($limits), null), 'name' => 'Name', $field => $value];
+                    $party = Party::truncated($fields['name'], $fields['addressLine1'], $fields['addressLine2'], $fields['street'], $fields['buildingNumber'], $fields['postalCode'], $fields['city'], 'CH');
+
+                    $expected = $length <= $limit ? $value : str_repeat($character, $limit - 3).'...';
+                    $this->assertSame($expected, $party->{$field}, sprintf('%s, %d × %s', $field, $length, $character));
+                }
+            }
+        }
+    }
+
     public function testStructuredModeUsesTheStructuredFields(): void
     {
         $party = Party::truncated('Name', 'ignored 1', 'ignored 2', 'Rue du Lac', '1268', '2501', 'Biel', 'CH');

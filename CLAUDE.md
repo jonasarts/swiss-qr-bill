@@ -42,17 +42,17 @@ originates from `tcpdf2-bundle` 8.5.1 (`src/TCPDF/{Esr,Enum,Dto,Utils}`).
 
 ## Never
 
-- Never add a runtime dependency. `require` is exactly `php`, `ext-ctype`,
-  `ext-mbstring` (`PackageContractTest` guards it). No Symfony, no
+- Never add a runtime dependency. `require` is exactly `php` and
+  `ext-mbstring` (`PackageContractTest` guards it; `ext-ctype` was dropped in 2.0.1). No Symfony, no
   `symfony/validator`, no `bcmath`, no ISO 11649 or IBAN package — Mod-97 and
   Mod-10 are implemented here.
 - Never add Symfony integration: no `AbstractBundle`, no DI extension, no
   services configuration, no kernel.
 - Never render: no QR code image, no Swiss cross, no layout, no labels, no PDF.
   Consumers draw the payment part themselves.
-- **Never copy code from `sprain/swiss-qr-bill`.** It may only be a
-  `require-dev` dependency of the differential test and be read for
-  comparison; every rule is written anew from the IG.
+- **Never copy code from `sprain/swiss-qr-bill`, and never add it as a
+  dependency** — not even in `require-dev` (the differential test was removed in
+  2.0.1). Every rule is written anew from the IG and tested on its own.
 - Never add a `version` field (Packagist uses the VCS tag).
 - Never commit `composer.lock` (git-ignored; libraries don't ship a lock).
 - Never rename the test dir away from lowercase `tests/`, or the config away from

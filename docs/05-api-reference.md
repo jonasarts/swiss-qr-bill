@@ -53,4 +53,4 @@ are not part of it.
 |---|---|
 | `SwissQrBillException` | The base interface of every exception the library throws. |
 | `InvalidArgumentException` | An input that cannot become a valid value (reference, IBAN, amount, currency, country code). Extends the SPL `\InvalidArgumentException`. |
-| `InvalidQrBillException` | Strict mode rejected a bill; `violations` holds every breach. Extends `InvalidArgumentException`. |
+| `InvalidQrBillException` | Strict mode rejected a bill; `violations` holds every breach. Extends the SPL `\InvalidArgumentException` (not the final `InvalidArgumentException` above) and implements `SwissQrBillException`. |

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace jonasarts\SwissQrBill\Tests\Unit;
 
+use jonasarts\SwissQrBill\Mode;
 use jonasarts\SwissQrBill\Party\AddressType;
 use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Payload;
@@ -158,6 +159,35 @@ final class PayloadLineBreakTest extends TestCase
         $this->assertSame(['Muster  AG ', 'Rue du Lac'], \array_slice($lines, 5, 2));
         $this->assertSame('Order 15', $lines[29]);
         $this->assertSame(['1500.00', 'CHF'], \array_slice($lines, 18, 2));
+    }
+
+    /**
+     * The other side of the filter: every character of the QR-bill character set (IG 2.3,
+     * 4.1.1, listed here from the guidelines) is written as it is - in a name, a street
+     * and the message, through the strict mode and through Payload::build(). The strict
+     * mode changes no value (E-QB4), so a filter that took a permitted character for a
+     * control character would alter valid data unseen.
+     */
+    public function testEveryPermittedCharacterIsWrittenAsItIs(): void
+    {
+        $permitted = array_merge(range(0x20, 0x7E), range(0xA0, 0x17F), range(0x218, 0x21B), [0x20AC]);
+        $this->assertCount(324, $permitted);
+
+        foreach ($permitted as $codePoint) {
+            $value = 'ab'.mb_chr($codePoint, 'UTF-8').'cd';
+            $party = Party::structured($value, $value, '1268', '2501', 'Biel');
+            $expected = [$value, $value];
+            $label = sprintf('U+%04X', $codePoint);
+
+            $strict = explode("\n", QrBill::create(AddressType::STRUCTURED, $party, $party, self::QR_IBAN, self::IBAN, 150000, self::QRR, $value, Mode::STRICT)->qrPayload());
+            $built = explode("\n", Payload::build(AddressType::STRUCTURED, self::QR_IBAN, $party, $party, 150000, self::QRR, $value));
+
+            foreach (['strict' => $strict, 'build' => $built] as $path => $lines) {
+                $this->assertSame($expected, \array_slice($lines, 5, 2), $path.' creditor '.$label);
+                $this->assertSame($expected, \array_slice($lines, 21, 2), $path.' debtor '.$label);
+                $this->assertSame($value, $lines[29], $path.' message '.$label);
+            }
+        }
     }
 
     /**

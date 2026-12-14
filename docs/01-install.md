@@ -3,7 +3,7 @@
 ## Requirements
 
 - PHP 8.3 or higher
-- the `ctype` and `mbstring` extensions
+- the `mbstring` extension
 
 There are no other runtime dependencies. The library needs no framework; it is not a
 Symfony bundle and registers no services.

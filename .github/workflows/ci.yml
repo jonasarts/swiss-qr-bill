@@ -21,9 +21,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
-          # ctype and mbstring: runtime; bcmath and dom: dev only, for
-          # sprain/swiss-qr-bill in the differential test
-          extensions: ctype, mbstring, bcmath, dom
+          extensions: ctype, mbstring
           tools: composer:2.11.4, composer-require-checker:4.24.0, composer-unused:0.9.6
           coverage: none
 
@@ -101,8 +99,7 @@ jobs:
         php: [ '8.3', '8.4', '8.5' ]
         deps: [ 'highest', 'lowest' ]
         # The package has no runtime dependencies; "lowest" exercises the lowest
-        # dev tooling each PHP version resolves (PHPUnit 12.x, sprain/swiss-qr-bill
-        # 5.5 for the differential test). No exclusions.
+        # dev tooling each PHP version resolves (PHPUnit 12.x). No exclusions.
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -112,9 +109,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          # ctype and mbstring: runtime; bcmath and dom: dev only, for
-          # sprain/swiss-qr-bill in the differential test
-          extensions: ctype, mbstring, bcmath, dom
+          extensions: ctype, mbstring
           tools: composer:2.11.4
           coverage: none
 

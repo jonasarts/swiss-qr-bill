@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Party\CountryCode` accepts exactly two ASCII letters (IG 2.3, 4.2.2, `Ctry`). It used
+  `ctype_alpha()`, which follows `LC_CTYPE`: under PHP's default `C.UTF-8` on macOS it
+  took "ê" (0xC3 0xAA) for two letters, so the lenient mode and `Payload::build()` wrote
+  it into the `Ctry` line.
+- An entered value quoted in an exception message or a violation's detail - currency,
+  country code, reference, account - is cut to 40 characters ("..." after a longer one)
+  and escaped: a character outside the QR-bill character set as `\u{XXXX}`, each byte
+  that is not valid UTF-8 as `\xXX`, the backslash as `\\`. It was quoted as given, so
+  a line break in it could forge a log entry, a value of megabytes made a message of
+  megabytes, and markup reached a display that did not escape the detail.
+- `Validation\Validator::field()`, `Validator::party()`, `Validator::bill()` and
+  `Validation\Charset::isValid()` take time linear in the value's length at PCRE speed:
+  a field of 8 MB is checked in milliseconds, not in about eight seconds, before its
+  length is reported. The violations are unchanged.
+- `UPGRADE-2.0.md` and the API reference stated that `InvalidQrBillException` extends
+  `Exception\InvalidArgumentException`. It extends the SPL `\InvalidArgumentException`
+  (as in 1.x) and implements `SwissQrBillException`; a
+  `catch (Exception\InvalidArgumentException)` does not catch it.
+
+### Changed
+
+- `ext-ctype` is no longer required: the country code check was its only use. The
+  runtime requirements are PHP 8.3 and `ext-mbstring`.
+
+### Removed
+
+- The development dependency on `sprain/swiss-qr-bill`: the differential test and the
+  dev packages it needed (`sprain/swiss-qr-bill`, `endroid/qr-code`,
+  `symfony/translation-contracts`); CI no longer installs `bcmath` and `dom`.
+  `docs/06-differences-to-sprain.md` stays as the record of the comparison with
+  sprain 5.5.1. The runtime requirements are unchanged.
+
 ## [2.0.0] - 2026-12-14
 
 The upgrade steps are in [UPGRADE-2.0.md](UPGRADE-2.0.md).

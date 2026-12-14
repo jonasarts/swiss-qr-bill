@@ -15,6 +15,7 @@ namespace jonasarts\SwissQrBill;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
 use jonasarts\SwissQrBill\Internal\Deprecation;
+use jonasarts\SwissQrBill\Internal\Excerpt;
 use jonasarts\SwissQrBill\Party\AddressType;
 use jonasarts\SwissQrBill\Party\Party;
 use jonasarts\SwissQrBill\Reference\ReferenceType;
@@ -201,7 +202,7 @@ final class Payload
     public static function assertCurrency(string $currency): void
     {
         if (!in_array($currency, self::CURRENCIES, true)) {
-            throw new InvalidArgumentException(sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', $currency));
+            throw new InvalidArgumentException(sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', Excerpt::of($currency)));
         }
     }
 

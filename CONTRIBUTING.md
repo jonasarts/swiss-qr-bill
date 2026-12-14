@@ -12,9 +12,7 @@ Composer dist.
 
 ## Requirements
 
-- PHP 8.3+ with the `ctype` and `mbstring` extensions
-- for the tests also `bcmath` and `dom`: the differential test runs
-  `sprain/swiss-qr-bill` (dev only), which needs them
+- PHP 8.3+ with the `mbstring` extension (and `ctype` for the tests)
 - Composer 2
 
 No external services are needed for the test suite.
@@ -39,28 +37,23 @@ pre-commit hook (`.githooks/pre-commit`) blocks commits that fail `cs-check`,
 
 ## Deviations from the gold standard
 
-- **composer.json**: `type: "library"`. `require` lists exactly `php`, `ext-ctype` and
+- **composer.json**: `type: "library"`. `require` lists exactly `php` and
   `ext-mbstring`; `tests/Unit/PackageContractTest.php` fails on anything else. No
   Symfony component at runtime, so no `symfony/yaml` and no `composer-unused.php`.
-  `require-dev` additionally holds `sprain/swiss-qr-bill` `^5.5` for the differential
-  test, with raised floors for `endroid/qr-code`, `symfony/intl` and
-  `symfony/translation-contracts` - their older releases trigger PHP 8.4 deprecations
-  under `--prefer-lowest`, which `failOnDeprecation` turns red. `symfony/intl` is also
-  the independent source `Iso3166Test` checks the country list against. Never copy code
-  from sprain.
+  `require-dev` additionally holds `symfony/intl`, the independent source
+  `Iso3166Test` checks the country list against. `sprain/swiss-qr-bill` is no
+  dependency, not even in `require-dev`: the library does not depend on another QR-bill
+  implementation, and no code is copied from one.
 - **Layout**: no bundle class, no `config/`, no test kernel and no `integration` suite;
   the only suite is `unit` (`tests/Unit`). The library code is grouped in
   sub-namespaces (`Reference\`, `Account\`, `Party\`, `Validation\`, `Internal\`,
   `Exception\`); classes in `Internal\` are not public API. The ISO 3166-1 list is the
-  data file `resources/iso-3166-1-alpha-2.php` (shipped). The differential test lives in
-  `tests/Unit/Differential` (group `differential`); every difference to sprain it
-  asserts is described in `docs/06-differences-to-sprain.md`.
+  data file `resources/iso-3166-1-alpha-2.php` (shipped).
 - **Docs**: no configuration, so `docs/02-basic-usage.md` follows `01-install.md`;
   further topics up to `docs/07-ig-2.4-delta.md`, plus `docs/test.md`. Upgrade guides:
   `UPGRADE-1.0.md` (from the `tcpdf2-bundle` internals) and `UPGRADE-2.0.md`.
 - **CI**: one test job (the unit suite), no services. The tests job generates the
-  `de_DE.UTF-8` locale for `LocaleIndependenceTest`, and the jobs install `bcmath` and
-  `dom` for the differential test. The package has no runtime dependencies, so the
+  `de_DE.UTF-8` locale for `LocaleIndependenceTest`. The package has no runtime dependencies, so the
   lowest-deps jobs run on every PHP version without exclusions.
 
 ## Releasing

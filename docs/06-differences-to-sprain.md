@@ -1,18 +1,17 @@
 # Differences to sprain/swiss-qr-bill
 
-`tests/Unit/Differential/PayloadDifferentialTest.php` (PHPUnit group `differential`,
-part of `composer test`) builds a matrix of bills with this library in strict mode and
-with [sprain/swiss-qr-bill](https://github.com/sprain/php-swiss-qr-bill) 5.5
-(`require-dev` only, used through its public API; no code taken from it) and compares
-the payloads after normalising the line separator only.
+For users who move from [sprain/swiss-qr-bill](https://github.com/sprain/php-swiss-qr-bill):
+how the strict payload of this library differs from that of sprain 5.5. Up to 2.0.0 a
+differential test compared both over a matrix of bills in CHF and EUR; since 2.0.1 the
+library no longer depends on sprain, not even for its tests, so this page is a record of
+that comparison and is not kept in step with later sprain releases.
 
-Where both libraries build a bill, the payloads are identical but for D1. Every other
+Where both libraries built a bill, the payloads were identical but for D1. Every other
 difference below is deliberate. Each one names the rule of the SIX *Swiss Implementation
-Guidelines QR-bill* (IG 2.3; IG 2.4 where noted) that our behaviour follows. The test
-asserts each of these differences, so a new sprain release that changes one of them turns
-the test red.
+Guidelines QR-bill* (IG 2.3; IG 2.4 where noted) that our behaviour follows; the rules are
+tested without sprain.
 
-Checked against sprain/swiss-qr-bill v5.5.1 on 2026-12-12.
+Compared with sprain/swiss-qr-bill v5.5.1 on 2026-12-12.
 
 ## Summary
 
@@ -37,7 +36,7 @@ country codes, currencies other than CHF and EUR, amounts below zero or above
 account, invalid or non-CH/LI IBANs (all rejected); whitespace in the IBAN and the
 reference (removed); an empty debtor (seven empty lines in strict mode). The lenient mode
 (deprecated) writes `S` and `CH` for an empty debtor, as `tcpdf2-bundle` 8.5.1 did. The
-differential test covers only the strict mode.
+comparison covered only the strict mode.
 
 ## Differences
 
@@ -59,8 +58,7 @@ We keep the 34 lines because:
 * it is the payload of `tcpdf2-bundle` 8.5.1, whose lenient mode must stay bit-identical
   (E-QB4).
 
-The test asserts that every one of our payloads ends with `EPD` and three empty lines,
-and removes them before the comparison.
+The comparison removed these three empty lines before comparing the payloads.
 
 ### D2 Characters outside the character set
 

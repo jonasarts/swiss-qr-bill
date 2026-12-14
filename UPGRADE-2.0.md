@@ -43,9 +43,10 @@ replacements below.
 ## Exception renamed
 
 `Exception\InvalidQrBill` is now `Exception\InvalidQrBillException`, like every other
-exception of the jonasarts packages. It still extends
-`Exception\InvalidArgumentException` (and so the SPL `\InvalidArgumentException`) and
-implements `Exception\SwissQrBillException`; a `catch` of either keeps working.
+exception of the jonasarts packages. As in 1.x it extends the SPL
+`\InvalidArgumentException` - not `Exception\InvalidArgumentException`, which is final - and
+implements `Exception\SwissQrBillException`; a `catch` of either of these two keeps working.
+A `catch (Exception\InvalidArgumentException)` does not catch it.
 
 ## Typed class constants
 

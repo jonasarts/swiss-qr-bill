@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace jonasarts\SwissQrBill\Party;
 
 use jonasarts\SwissQrBill\Exception\InvalidArgumentException;
+use jonasarts\SwissQrBill\Internal\Excerpt;
 
 /**
  * The country of a party's address: two letters, upper-cased.
@@ -32,8 +33,10 @@ final readonly class CountryCode
      */
     public function __construct(string $code)
     {
-        if (2 !== strlen($code) || !ctype_alpha($code)) {
-            throw new InvalidArgumentException(sprintf('Country code "%s" is not ISO-3166 alpha-2', $code));
+        // IG 2.3, 4.2.2, Ctry: two letters of ISO 3166-1 alpha-2, which are ASCII. Not
+        // ctype_alpha(): it follows LC_CTYPE and took e.g. "ê" (0xC3 0xAA) for two letters.
+        if (1 !== preg_match('/\A[A-Za-z]{2}\z/', $code)) {
+            throw new InvalidArgumentException(sprintf('Country code "%s" is not ISO-3166 alpha-2', Excerpt::of($code)));
         }
 
         $this->value = strtoupper($code);

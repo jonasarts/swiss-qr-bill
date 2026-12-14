@@ -199,7 +199,8 @@ final class QrBillTest extends TestCase
                 try {
                     $accepted[$code] = explode("\n", $call($code))[19];
                 } catch (InvalidArgumentException $e) {
-                    if (sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', $code) !== $e->getMessage()) {
+                    // the line feed of "CHF\n" is quoted escaped
+                    if (sprintf('The QR-bill currency must be "CHF" or "EUR", got "%s".', str_replace("\n", '\u{000A}', $code)) !== $e->getMessage()) {
                         $wrongMessages[$code] = $e->getMessage();
                     }
                 }

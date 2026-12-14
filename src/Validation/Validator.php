@@ -15,6 +15,8 @@ namespace jonasarts\SwissQrBill\Validation;
 
 use jonasarts\SwissQrBill\Account\AccountRule;
 use jonasarts\SwissQrBill\Account\Iban;
+use jonasarts\SwissQrBill\Internal\CharacterScan;
+use jonasarts\SwissQrBill\Internal\Excerpt;
 use jonasarts\SwissQrBill\Internal\Iso3166;
 use jonasarts\SwissQrBill\Mode;
 use jonasarts\SwissQrBill\Party\AddressType;
@@ -38,13 +40,6 @@ use jonasarts\SwissQrBill\Reference\ReferenceType;
  */
 final class Validator
 {
-    /**
-     * The characters that would break the payload's lines: CR and LF separate the
-     * elements (IG 2.3, 4.1.4); TAB is outside the set as well (4.1.1) and is reported
-     * with them, as the same clean-up ({@see Text::normalize()}) removes all three.
-     */
-    private const array LINE_BREAKS = ["\r", "\n", "\t"];
-
     private function __construct()
     {
     }
@@ -71,22 +66,13 @@ final class Validator
             // IG 2.3, 4.2.2, Ctry: "Two-digit country code according to ISO 3166-1"
             return Iso3166::isAssigned($value)
                 ? []
-                : [new Violation($field->value, Violation::COUNTRY, sprintf('"%s" is not an ISO 3166-1 alpha-2 country code (two upper-case letters, officially assigned).', $value))];
+                : [new Violation($field->value, Violation::COUNTRY, sprintf('"%s" is not an ISO 3166-1 alpha-2 country code (two upper-case letters, officially assigned).', Excerpt::of($value)))];
         }
 
         $violations = [];
-        $lineBreak = null;
-        $outside = null;
-        $outsideCount = 0;
-
-        foreach (Charset::characters($value) as $index => $character) {
-            if (in_array($character, self::LINE_BREAKS, true)) {
-                $lineBreak ??= $index + 1;
-            } elseif (!Charset::isAllowedCharacter($character)) {
-                $outside ??= [$index + 1, $character];
-                ++$outsideCount;
-            }
-        }
+        // linear in the value's length, before the length is checked: a value of megabytes
+        // takes milliseconds
+        ['lineBreak' => $lineBreak, 'outside' => $outside, 'outsideCount' => $outsideCount] = CharacterScan::scan($value);
 
         if (null !== $lineBreak) {
             // IG 2.3, 4.1.4: CR/LF separate the elements; 4.1.1: TAB is not permitted
@@ -186,7 +172,7 @@ final class Validator
 
         if (!in_array($currency, Payload::CURRENCIES, true)) {
             // IG 2.3, 4.2.2, Ccy: "Only CHF and EUR are permitted."
-            $violations[] = new Violation('currency', Violation::CURRENCY, sprintf('The currency must be "CHF" or "EUR", got "%s".', $currency));
+            $violations[] = new Violation('currency', Violation::CURRENCY, sprintf('The currency must be "CHF" or "EUR", got "%s".', Excerpt::of($currency)));
         }
 
         $type = ReferenceType::detect($reference);
@@ -285,13 +271,13 @@ final class Validator
         return match ($type) {
             ReferenceType::NON => '' === $reference
                 ? null
-                : new Violation('reference', Violation::REFERENCE, sprintf('The reference type NON carries no reference, got "%s".', $reference)),
+                : new Violation('reference', Violation::REFERENCE, sprintf('The reference type NON carries no reference, got "%s".', Excerpt::of($reference))),
             ReferenceType::QRR => QrReference::isValid($reference)
                 ? null
-                : new Violation('reference', Violation::REFERENCE, sprintf('"%s" is not a valid QR reference (27 digits, Modulo 10 recursive check digit, not zeros only).', $reference)),
+                : new Violation('reference', Violation::REFERENCE, sprintf('"%s" is not a valid QR reference (27 digits, Modulo 10 recursive check digit, not zeros only).', Excerpt::of($reference))),
             ReferenceType::SCOR => CreditorReference::isValid($reference)
                 ? null
-                : new Violation('reference', Violation::REFERENCE, sprintf('"%s" is not a valid Creditor Reference (ISO 11649: RF, check digits, 5-25 characters).', $reference)),
+                : new Violation('reference', Violation::REFERENCE, sprintf('"%s" is not a valid Creditor Reference (ISO 11649: RF, check digits, 5-25 characters).', Excerpt::of($reference))),
         };
     }
 
@@ -303,7 +289,7 @@ final class Validator
     private static function account(ReferenceType $type, string $account): ?Violation
     {
         if (!Iban::isValid($account)) {
-            return new Violation(AccountRule::FIELD, Violation::ACCOUNT, sprintf('"%s" is not a valid CH or LI IBAN.', $account));
+            return new Violation(AccountRule::FIELD, Violation::ACCOUNT, sprintf('"%s" is not a valid CH or LI IBAN.', Excerpt::of($account)));
         }
 
         return AccountRule::check(Iban::fromString($account), $type);

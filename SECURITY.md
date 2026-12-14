@@ -25,6 +25,6 @@ Send the report by e-mail to **symfony@jonasarts.com**, with:
 You get an answer once the report has been reviewed. A confirmed vulnerability
 is fixed in a new patch release and documented in the
 [change log](CHANGELOG.md); please keep it confidential until that release is
-published. The library has no runtime dependencies besides PHP and its `ctype` and
-`mbstring` extensions; a vulnerability in PHP itself belongs to the PHP project:
+published. The library has no runtime dependencies besides PHP and its `mbstring`
+extension; a vulnerability in PHP itself belongs to the PHP project:
 report it there.

@@ -6,9 +6,7 @@ packages.
 
 ## Requirements
 
-- PHP 8.3+ with the `ctype` and `mbstring` extensions
-- for the tests also `bcmath` and `dom`: the differential test runs
-  `sprain/swiss-qr-bill` (dev only), which needs them
+- PHP 8.3+ with the `mbstring` extension (and `ctype` for the tests)
 - Composer
 
 No external services are needed.
@@ -21,8 +19,8 @@ From the library root:
 composer install
 ```
 
-This pulls in PHPUnit, PHPStan, Rector, PHP-CS-Fixer and the dependencies of the
-differential test (see `require-dev`).
+This pulls in PHPUnit, PHPStan, Rector, PHP-CS-Fixer and `symfony/intl`, the
+independent country list `Iso3166Test` compares with (see `require-dev`).
 
 ## Composer scripts
 
@@ -71,12 +69,8 @@ the tests per class it holds:
   check digits in both IG versions; the strict mode rejects it.
 - **Golden payloads** (`GoldenPayloadTest`, `tests/fixtures/golden`): the lenient
   payload stays bit for bit the one of `tcpdf2-bundle` 8.5.1.
-- **Differential test** (`tests/Unit/Differential`, group `differential`): compares the
-  strict payload with `sprain/swiss-qr-bill` (dev only) over a matrix of bills in CHF
-  and EUR. Every difference and its IG citation:
-  [Differences to sprain](06-differences-to-sprain.md).
-- **Contract tests**: `PackageContractTest` (the runtime `require` is exactly `php`,
-  `ext-ctype`, `ext-mbstring`), `ExceptionContractTest` (only the library's own
+- **Contract tests**: `PackageContractTest` (the runtime `require` is exactly `php`
+  and `ext-mbstring`), `ExceptionContractTest` (only the library's own
   exceptions are thrown) and `FinalityConventionTest` (every concrete class is final).
 - **Locale independence** (`LocaleIndependenceTest`): the payload under a locale with a
   decimal comma. Locally it is skipped when no such locale is installed; in CI it fails
@@ -86,13 +80,6 @@ the tests per class it holds:
 composer test
 # or
 vendor/bin/phpunit --testsuite unit
-```
-
-Run or skip the differential test on its own:
-
-```bash
-vendor/bin/phpunit --group differential
-vendor/bin/phpunit --exclude-group differential
 ```
 
 ## Strictness

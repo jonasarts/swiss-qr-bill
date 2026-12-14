@@ -12,7 +12,7 @@ applications.
 [![License](https://poser.pugx.org/jonasarts/swiss-qr-bill/license)](https://packagist.org/packages/jonasarts/swiss-qr-bill)
 [![CI](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/jonasarts/swiss-qr-bill/actions/workflows/ci.yml)
 
-Requires PHP 8.3+ with the `ctype` and `mbstring` extensions; no other runtime
+Requires PHP 8.3+ with the `mbstring` extension; no other runtime
 dependencies.
 
 ## Installation

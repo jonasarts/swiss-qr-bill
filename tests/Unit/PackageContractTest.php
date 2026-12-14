@@ -17,11 +17,12 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the runtime dependency contract (E-QB5): the package requires only
- * php, ext-ctype and ext-mbstring - no other runtime package, ever.
+ * php and ext-mbstring - no other runtime package, ever. ext-ctype was dropped in
+ * 2.0.1, when the country code check stopped using ctype_alpha().
  */
 final class PackageContractTest extends TestCase
 {
-    public function testRuntimeRequirementsAreExactlyPhpCtypeAndMbstring(): void
+    public function testRuntimeRequirementsAreExactlyPhpAndMbstring(): void
     {
         $json = file_get_contents(__DIR__.'/../../composer.json');
         self::assertIsString($json, 'composer.json must be readable');
@@ -34,6 +35,6 @@ final class PackageContractTest extends TestCase
         $packages = array_keys($composer['require']);
         sort($packages);
 
-        self::assertSame(['ext-ctype', 'ext-mbstring', 'php'], $packages);
+        self::assertSame(['ext-mbstring', 'php'], $packages);
     }
 }
