@@ -22,8 +22,7 @@ All installation instructions are in the [documentation](docs/index.md).
 ## Documentation
 
 * [Documentation index](docs/index.md)
-* [Upgrade from 1.x to 2.0](UPGRADE-2.0.md)
-* [Upgrade from the tcpdf2-bundle internals to 1.0](UPGRADE-1.0.md)
+* [Upgrade to 2.0](UPGRADE-2.0.md) (from 1.x or from the tcpdf2-bundle internals)
 * [Change log](CHANGELOG.md)
 
 ## License

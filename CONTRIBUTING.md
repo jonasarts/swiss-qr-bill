@@ -50,8 +50,9 @@ pre-commit hook (`.githooks/pre-commit`) blocks commits that fail `cs-check`,
   `Exception\`); classes in `Internal\` are not public API. The ISO 3166-1 list is the
   data file `resources/iso-3166-1-alpha-2.php` (shipped).
 - **Docs**: no configuration, so `docs/02-basic-usage.md` follows `01-install.md`;
-  further topics up to `docs/07-ig-2.4-delta.md`, plus `docs/test.md`. Upgrade guides:
-  `UPGRADE-1.0.md` (from the `tcpdf2-bundle` internals) and `UPGRADE-2.0.md`.
+  further topics up to `docs/07-ig-2.4-delta.md`, plus `docs/test.md`. Upgrade guide:
+  `UPGRADE-2.0.md`, from 1.x and from the `tcpdf2-bundle` internals (the former
+  `UPGRADE-1.0.md` is merged into it).
 - **CI**: one test job (the unit suite), no services. The tests job generates the
   `de_DE.UTF-8` locale for `LocaleIndependenceTest`. The package has no runtime dependencies, so the
   lowest-deps jobs run on every PHP version without exclusions.

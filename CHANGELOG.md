@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `UPGRADE-1.0.md` is merged into `UPGRADE-2.0.md`: one guide, with a section for code
+  that used the `tcpdf2-bundle` internals (now mapped straight to the 2.0 names, without
+  1.x in between) and one for code on 1.x.
+
 ## [2.0.1] - 2026-12-14
 
 ### Fixed

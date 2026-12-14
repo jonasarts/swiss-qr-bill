@@ -40,4 +40,4 @@ in lenient mode (also as the default) once, plus once for type K; `Party::trunca
 output is unchanged.
 
 Users of the former `tcpdf2-bundle` classes find the mapping in
-[UPGRADE-1.0.md](../UPGRADE-1.0.md).
+[UPGRADE-2.0.md](../UPGRADE-2.0.md#from-the-tcpdf2-bundle-internals).
