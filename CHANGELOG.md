@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-14
+
 ### Fixed
 
 - `Party\CountryCode` accepts exactly two ASCII letters (IG 2.3, 4.2.2, `Ctry`). It used
