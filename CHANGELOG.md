@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-19
+
 ### Changed
 
 - `UPGRADE-1.0.md` is merged into `UPGRADE-2.0.md`: one guide, with a section for code
